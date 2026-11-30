@@ -1,5 +1,14 @@
 # @contractkit/cli
 
+## 0.12.3
+
+### Patch Changes
+
+- Updated dependencies [e5a622c]
+- Updated dependencies [c7e1b49]
+    - @contractkit/core@0.39.0
+    - @contractkit/openapi-to-ck@0.12.16
+
 ## 0.12.2
 
 ### Patch Changes

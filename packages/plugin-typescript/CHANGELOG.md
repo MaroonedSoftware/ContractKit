@@ -1,5 +1,14 @@
 # @contractkit/contractkit-plugin-typescript
 
+## 0.45.1
+
+### Patch Changes
+
+- c7e1b49: Add `anchorRegex`, the one rule for turning a `regex=/.../` constraint into a full-match pattern, and use it in the generated Zod schemas. A pattern with a top-level alternation is now grouped before it is anchored, so `regex=/cat|dog/` emits `/^(?:cat|dog)$/` and no longer accepts `"cats"` or `"hotdog"`.
+- Updated dependencies [e5a622c]
+- Updated dependencies [c7e1b49]
+    - @contractkit/core@0.39.0
+
 ## 0.45.0
 
 ### Minor Changes

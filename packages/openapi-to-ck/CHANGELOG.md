@@ -1,5 +1,14 @@
 # @contractkit/openapi-to-ck
 
+## 0.12.16
+
+### Patch Changes
+
+- e5a622c: The OpenAPI importer keeps the meaning of an unanchored `pattern`. JSON Schema treats `[a-z]+` as a search, so the spec accepts `"ABCa"`, while a `.ck` `regex=` must match the whole value. Such a pattern is now imported as `regex=/^[\s\S]*[a-z]+/`, which accepts exactly what the spec does, with an `info` note pointing out that the pattern was unanchored. Core gains `regexFromJsonSchemaPattern`, the inverse of `anchorRegex`.
+- Updated dependencies [e5a622c]
+- Updated dependencies [c7e1b49]
+    - @contractkit/core@0.39.0
+
 ## 0.12.15
 
 ### Patch Changes

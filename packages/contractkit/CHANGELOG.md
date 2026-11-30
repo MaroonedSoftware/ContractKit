@@ -1,5 +1,12 @@
 # @contractkit/core
 
+## 0.39.0
+
+### Minor Changes
+
+- e5a622c: The OpenAPI importer keeps the meaning of an unanchored `pattern`. JSON Schema treats `[a-z]+` as a search, so the spec accepts `"ABCa"`, while a `.ck` `regex=` must match the whole value. Such a pattern is now imported as `regex=/^[\s\S]*[a-z]+/`, which accepts exactly what the spec does, with an `info` note pointing out that the pattern was unanchored. Core gains `regexFromJsonSchemaPattern`, the inverse of `anchorRegex`.
+- c7e1b49: Add `anchorRegex`, the one rule for turning a `regex=/.../` constraint into a full-match pattern, and use it in the generated Zod schemas. A pattern with a top-level alternation is now grouped before it is anchored, so `regex=/cat|dog/` emits `/^(?:cat|dog)$/` and no longer accepts `"cats"` or `"hotdog"`.
+
 ## 0.38.0
 
 ### Minor Changes

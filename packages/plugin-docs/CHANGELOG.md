@@ -1,5 +1,15 @@
 # @contractkit/plugin-docs
 
+## 0.10.2
+
+### Patch Changes
+
+- 1c2e703: The OpenAPI target publishes a `regex=/.../` constraint anchored, as the generated validators enforce it. JSON Schema `pattern` is an unanchored search, so `regex=/[a-z]+/` was published as `[a-z]+` and accepted `"ABCa"`; it is now `^[a-z]+$`.
+- 2dadb33: The OpenAPI target bounds a `tuple(...)` to its arity with `minItems` and `maxItems`. `prefixItems` alone constrains only the positions present, so the published schema accepted `[]`, a short tuple and one with extra elements, all of which the generated validators reject.
+- Updated dependencies [e5a622c]
+- Updated dependencies [c7e1b49]
+    - @contractkit/core@0.39.0
+
 ## 0.10.1
 
 ### Patch Changes
