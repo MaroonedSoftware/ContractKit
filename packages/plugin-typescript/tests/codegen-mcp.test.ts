@@ -285,6 +285,51 @@ describe('generateMcpFile', () => {
             });
         });
 
+        describe('confirmation in _meta', () => {
+            const toolFor = (mcp: Parameters<typeof opOperation>[1]['mcp'], meta: Record<string, string> = {}) =>
+                generateMcpFile(
+                    opRoot(
+                        [
+                            opRoute('/payouts', [
+                                opOperation('post', {
+                                    mcp,
+                                    security: SECURITY_NONE,
+                                    request: opRequest('Payout'),
+                                    responses: [opResponse(201, 'Payout', 'application/json')],
+                                }),
+                            ]),
+                        ],
+                        'payouts.op',
+                        meta,
+                    ),
+                );
+
+            it('reports confirm: true after the security and area', () => {
+                expect(toolFor(mcpBlock({ confirm: true }), { area: 'payouts' })).toContain(
+                    "_meta: { 'contractkit/security': 'none', 'contractkit/area': 'payouts', 'contractkit/confirm': true },",
+                );
+            });
+
+            it('reports nothing for confirm: false, an unset confirm, or mcp: true', () => {
+                for (const mcp of [mcpBlock({ confirm: false }), mcpBlock({}), true] as const) {
+                    expect(toolFor(mcp)).toContain("_meta: { 'contractkit/security': 'none' },");
+                    expect(toolFor(mcp)).not.toContain('contractkit/confirm');
+                }
+            });
+
+            it('keeps the flag inside an MCP App wrapper', () => {
+                const out = toolFor(mcpBlock({ confirm: true, ui: 'ui://billing/payout' }));
+                expect(out).toContain("'contractkit/confirm': true },");
+                expect(out).toContain("}, { resourceUri: 'ui://billing/payout' });");
+            });
+
+            it('leaves the annotations to the hints', () => {
+                expect(toolFor(mcpBlock({ confirm: true }))).toContain(
+                    'annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },',
+                );
+            });
+        });
+
         describe("the operation's security in _meta", () => {
             const metaFor = (security?: SecurityNode) =>
                 generateMcpFile(

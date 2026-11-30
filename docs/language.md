@@ -1196,7 +1196,7 @@ get: {
 }
 ```
 
-`confirm: true` declares that a call to the tool must be confirmed by the person using the MCP client, not just by the model choosing it: moving money, changing pay, or adding a person, say. ContractKit only declares the requirement; the server enforces it, typically by asking the client to show the exact change (MCP elicitation) and refusing the call when the client cannot. The annotation hints are advice a client may ignore, so `confirm` is separate from them and never implied by `destructive`. `confirm: false` and leaving it out both mean no confirmation. Any value other than `true` or `false` is a compile-time error.
+`confirm: true` declares that a call to the tool must be confirmed by the person using the MCP client, not just by the model choosing it: moving money, changing pay, or adding a person, say. ContractKit only declares the requirement; the server enforces it, typically by asking the client to show the exact change (MCP elicitation) and refusing the call when the client cannot. The annotation hints are advice a client may ignore, so `confirm` is separate from them and never implied by `destructive`. `confirm: false` and leaving it out both mean no confirmation. Any value other than `true` or `false` is a compile-time error. The TypeScript plugin publishes it in the tool definition's `_meta` as `'contractkit/confirm': true`, and leaves the generated handler unchanged: the server's dispatcher or transport reads the flag from the definition and runs its own confirmation before calling the tool.
 
 ```ck
 post: {

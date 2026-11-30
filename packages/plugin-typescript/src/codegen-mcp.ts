@@ -426,6 +426,15 @@ export const MCP_SECURITY_META_KEY = 'contractkit/security';
 export const MCP_AREA_META_KEY = 'contractkit/area';
 
 /**
+ * The `_meta` key a tool definition reports `mcp: { confirm: true }` under, as `true`: a call needs
+ * the person's own confirmation in their MCP client before it runs. The generated handler does not
+ * enforce it; the server reads it from the definition, so one runtime gate covers every such tool
+ * and a contract cannot add a confirmed operation the gate does not know about. Absent otherwise,
+ * `confirm: false` included.
+ */
+export const MCP_CONFIRM_META_KEY = 'contractkit/confirm';
+
+/**
  * The operation's effective security as a tool's `_meta` reports it, in the vocabulary a `.ck` file
  * uses: `'none'`, or `{ policy }` with the policy the tool asserts (`false` for a bare session
  * check). It mirrors {@link toolPolicyCheck}, so a meta tool searching the catalog can filter on
@@ -681,7 +690,8 @@ function renderToolClass(plan: ToolPlan, file: string, options: McpCodegenOption
     if (outExpr) lines.push(`        outputSchema: z.toJSONSchema(${outExpr}, { unrepresentable: 'any' }) as Tool['outputSchema'],`);
     lines.push(`        annotations: ${annotationsExpr(op)},`);
     const areaMeta = plan.area ? `, '${MCP_AREA_META_KEY}': '${escapeSingleQuoted(plan.area)}'` : '';
-    lines.push(`        _meta: { '${MCP_SECURITY_META_KEY}': ${securityMetaExpr(plan.security)}${areaMeta} },`);
+    const confirmMeta = cfg?.confirm ? `, '${MCP_CONFIRM_META_KEY}': true` : '';
+    lines.push(`        _meta: { '${MCP_SECURITY_META_KEY}': ${securityMetaExpr(plan.security)}${areaMeta}${confirmMeta} },`);
     lines.push(cfg?.ui ? `    }, { resourceUri: '${escapeSingleQuoted(cfg.ui)}' });` : '    };');
     lines.push('');
 

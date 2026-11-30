@@ -86,7 +86,8 @@ the JSON-RPC lifecycle, sessions, Streamable HTTP transport, and authentication.
 
 Every definition publishes all four annotations, so a client never falls back to MCP's own defaults
 (an unannotated tool reads as destructive and open-world), and carries the op's effective security
-in `_meta['contractkit/security']`.
+in `_meta['contractkit/security']`. A `confirm: true` op also gets `_meta['contractkit/confirm']: true`
+(the TypeScript plugin's `MCP_CONFIRM_META_KEY`); the handler ignores it and the server enforces it.
 
 `mcp.resolve` picks when a handler gets its service and `PolicyService`: `boot` (default) injects them
 once in the constructor, `perCall` resolves them in `handle()` from the request's scoped container,
