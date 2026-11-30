@@ -9,6 +9,7 @@ import type {
     ParamSource,
 } from '@contractkit/core';
 import {
+    anchorRegex,
     decimalPattern,
     deriveSdkMethodName,
     MCP_EXCLUDE,
@@ -483,7 +484,9 @@ export function scalarToSchema(type: import('@contractkit/core').ScalarTypeNode)
                 s.minLength = type.len;
                 s.maxLength = type.len;
             }
-            if (type.regex) s.pattern = type.regex;
+            // JSON Schema `pattern` is an unanchored search, while `regex=` means the whole value
+            // must match, so publish the same anchored form the generated validators enforce.
+            if (type.regex) s.pattern = anchorRegex(type.regex);
             break;
         case 'number':
             s.type = 'number';

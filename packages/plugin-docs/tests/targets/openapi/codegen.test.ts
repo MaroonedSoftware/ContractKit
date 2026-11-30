@@ -72,6 +72,20 @@ describe('scalarToSchema', () => {
         expect(schema).not.toHaveProperty('maximum');
     });
 
+    it('anchors a string regex so the pattern full-matches, as the generated validators do', () => {
+        // JSON Schema `pattern` is an unanchored search: `[a-z]+` alone would accept "ABCa".
+        const pattern = scalarToSchema({ kind: 'scalar', name: 'string', regex: '[a-z]+' }).pattern as string;
+        expect(pattern).toBe('^[a-z]+$');
+        const re = new RegExp(pattern, 'u');
+        expect(re.test('abc')).toBe(true);
+        for (const other of ['ABCa', 'ab cd']) expect(re.test(other)).toBe(false);
+    });
+
+    it('publishes a self-anchored regex as written, and groups a top-level alternation', () => {
+        expect(scalarToSchema({ kind: 'scalar', name: 'string', regex: '^foo' }).pattern).toBe('^foo');
+        expect(scalarToSchema({ kind: 'scalar', name: 'string', regex: 'cat|dog' }).pattern).toBe('^(?:cat|dog)$');
+    });
+
     it('maps bigint to a digit string, never an integer', () => {
         // No ContractKit client sends a JSON number for a bigint and the server rejects one, so
         // `type: integer` described a request nothing generated from the spec could get accepted.

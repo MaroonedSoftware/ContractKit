@@ -465,7 +465,7 @@ public struct SharedInput: Codable, Equatable, Sendable {
 }
 
 /// Self recursion through lazy(), mutual recursion through Doc, every container, both union
-/// forms, every scalar, and field names that are keywords in the target languages
+/// forms, every scalar, unanchored string patterns, and field names that are keywords in the target languages
 public struct Folder: Codable, Equatable, Sendable {
     public var id: UUID
     public var `class`: String
@@ -485,6 +485,8 @@ public struct Folder: Codable, Equatable, Sendable {
     public var byName: [String: Folder]?
     public var span: FolderSpan?
     public var stamped: FolderStamped?
+    public var slug: String?
+    public var kind: String?
     public var label: FolderLabel
     public var pinned: FolderPinned?
     public var instrument: FolderInstrument?
@@ -499,7 +501,7 @@ public struct Folder: Codable, Equatable, Sendable {
     public var extra: JSONValue?
     public var raw: JSONValue?
 
-    public init(id: UUID, `class`: String, `default`: String? = nil, rating: Rating = .neutral, parent: Folder? = nil, readme: Doc? = nil, children: [Folder], byName: [String: Folder]? = nil, span: FolderSpan? = nil, stamped: FolderStamped? = nil, label: FolderLabel, pinned: FolderPinned?, instrument: FolderInstrument? = nil, origin: FolderOrigin? = nil, size: BigIntValue, generation: BigIntValue = BigIntValue("9007199254740993"), price: DecimalValue, day: LocalDate? = nil, at: LocalTime? = nil, ttl: IsoDuration? = nil, blob: Data? = nil, extra: JSONValue? = nil, raw: JSONValue? = nil) {
+    public init(id: UUID, `class`: String, `default`: String? = nil, rating: Rating = .neutral, parent: Folder? = nil, readme: Doc? = nil, children: [Folder], byName: [String: Folder]? = nil, span: FolderSpan? = nil, stamped: FolderStamped? = nil, slug: String? = nil, kind: String? = nil, label: FolderLabel, pinned: FolderPinned?, instrument: FolderInstrument? = nil, origin: FolderOrigin? = nil, size: BigIntValue, generation: BigIntValue = BigIntValue("9007199254740993"), price: DecimalValue, day: LocalDate? = nil, at: LocalTime? = nil, ttl: IsoDuration? = nil, blob: Data? = nil, extra: JSONValue? = nil, raw: JSONValue? = nil) {
         self.id = id
         self.`class` = `class`
         self.`default` = `default`
@@ -510,6 +512,8 @@ public struct Folder: Codable, Equatable, Sendable {
         self.byName = byName
         self.span = span
         self.stamped = stamped
+        self.slug = slug
+        self.kind = kind
         self.label = label
         self.pinned = pinned
         self.instrument = instrument
@@ -536,6 +540,8 @@ public struct Folder: Codable, Equatable, Sendable {
         case byName = "byName"
         case span = "span"
         case stamped = "stamped"
+        case slug = "slug"
+        case kind = "kind"
         case label = "label"
         case pinned = "pinned"
         case instrument = "instrument"
@@ -563,6 +569,8 @@ public struct Folder: Codable, Equatable, Sendable {
         self.byName = try container.decodeIfPresent([String: Folder].self, forKey: .byName)
         self.span = try container.decodeIfPresent(FolderSpan.self, forKey: .span)
         self.stamped = try container.decodeIfPresent(FolderStamped.self, forKey: .stamped)
+        self.slug = try container.decodeIfPresent(String.self, forKey: .slug)
+        self.kind = try container.decodeIfPresent(String.self, forKey: .kind)
         self.label = try container.decode(FolderLabel.self, forKey: .label)
         self.pinned = try container.decode(FolderPinned?.self, forKey: .pinned)
         self.instrument = try container.decodeIfPresent(FolderInstrument.self, forKey: .instrument)
@@ -590,6 +598,8 @@ public struct Folder: Codable, Equatable, Sendable {
         try container.encodeIfPresent(self.byName, forKey: .byName)
         try container.encodeIfPresent(self.span, forKey: .span)
         try container.encodeIfPresent(self.stamped, forKey: .stamped)
+        try container.encodeIfPresent(self.slug, forKey: .slug)
+        try container.encodeIfPresent(self.kind, forKey: .kind)
         try container.encode(self.label, forKey: .label)
         try container.encode(self.pinned, forKey: .pinned)
         try container.encodeIfPresent(self.instrument, forKey: .instrument)

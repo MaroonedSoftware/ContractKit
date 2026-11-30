@@ -17,7 +17,7 @@ options {
 contract Rating: enum(good, neutral, bad)
 
 # Self recursion through lazy(), mutual recursion through Doc, every container, both union
-# forms, every scalar, and field names that are keywords in the target languages
+# forms, every scalar, unanchored string patterns, and field names that are keywords in the target languages
 contract Folder: {
     id: uuid
     class: string
@@ -29,6 +29,8 @@ contract Folder: {
     byName?: record(string, lazy(Folder))
     span?: tuple(int, int)
     stamped?: tuple(uuid, datetime, boolean)
+    slug?: string(regex=/[a-z0-9-]+/)
+    kind?: string(regex=/file|dir/)
     label: string | int
     pinned: Doc | lazy(Folder) | null
     instrument?: Card | Bank
