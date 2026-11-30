@@ -362,6 +362,18 @@ describe('generateOpenApi', () => {
             expect(output).toContain('required: [id, name, email]');
         });
 
+        it('bounds a tuple to its arity, as every generated validator does', () => {
+            // `prefixItems` alone would let `[]`, `["a"]` and `["a", 1, "extra"]` through.
+            const dto = contractRoot([model('Validated', [field('pair', tupleType(scalarType('string'), scalarType('int')))])]);
+            const doc = buildOpenApiDocument({ contractRoots: [dto], opRoots: [], config: {} }) as any;
+            expect(doc.components.schemas.Validated.properties.pair).toEqual({
+                type: 'array',
+                prefixItems: [{ type: 'string' }, { type: 'integer' }],
+                minItems: 2,
+                maxItems: 2,
+            });
+        });
+
         it('handles optional fields by omitting from required', () => {
             const dto = contractRoot([model('User', [field('id', scalarType('uuid')), field('bio', scalarType('string'), { optional: true })])]);
             const output = generateOpenApi({

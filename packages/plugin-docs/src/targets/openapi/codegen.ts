@@ -406,7 +406,14 @@ function typeToSchema(type: ContractTypeNode, modelMap?: Map<string, ModelNode>)
         case 'array':
             return arrayToSchema(type, modelMap);
         case 'tuple':
-            return { type: 'array', prefixItems: type.items.map(i => typeToSchema(i, modelMap)) };
+            // `prefixItems` alone constrains only the positions present, so bound the length to the
+            // tuple's arity: every generated validator rejects a missing or an extra element.
+            return {
+                type: 'array',
+                prefixItems: type.items.map(i => typeToSchema(i, modelMap)),
+                minItems: type.items.length,
+                maxItems: type.items.length,
+            };
         case 'record':
             return { type: 'object', additionalProperties: typeToSchema(type.value, modelMap) };
         case 'enum':

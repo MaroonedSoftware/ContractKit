@@ -931,6 +931,8 @@ components:
           prefixItems:
             - type: integer
             - type: integer
+          minItems: 2
+          maxItems: 2
         stamped:
           type: array
           prefixItems:
@@ -939,6 +941,8 @@ components:
             - type: string
               format: date-time
             - type: boolean
+          minItems: 3
+          maxItems: 3
         slug:
           type: string
           pattern: '^[a-z0-9-]+$'
