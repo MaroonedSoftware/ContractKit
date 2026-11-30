@@ -1160,6 +1160,7 @@ Settings:
 | `hint` | comma-separated tokens | MCP tool annotation hints |
 | `ui` | quoted `ui://` URI | The MCP App (MCP UI) a host renders with the tool's results |
 | `confirm` | `true` / `false` | Whether a call needs the person's own confirmation in their MCP client before it runs |
+| `list` | `true` / `false` | Whether the tool is listed in `tools/list`. Default `true`; `false` keeps the settings for the catalog only |
 
 `hint` is a bracket-less comma-separated token list (like `enum(...)` args without the parens). Each token sets one MCP annotation; positive/negative pairs let you turn a hint on or off (two of the four default to `true` in MCP):
 
@@ -1207,6 +1208,18 @@ post: {
     }
     request: { application/json: PayoutRequest }
     response: { 201: { application/json: Payout } }
+}
+```
+
+A settings block lists its tool in `tools/list`, as `mcp: true` does. `list: false` keeps the block's settings without listing it: the operation's handler in the catalog of every operation (`mcp.catalog` in the TypeScript plugin) carries the description, the hints and `confirm`, and `tools/list` leaves it out. That is how an operation a meta tool reaches through the catalog is marked `confirm: true` without joining the listed set. Without the catalog nothing is generated for it. Any value other than `true` or `false` is a compile-time error.
+
+```ck
+post: {
+    service: PlayoutService.stop
+    mcp: {
+        confirm: true
+        list: false
+    }
 }
 ```
 

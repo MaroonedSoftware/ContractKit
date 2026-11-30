@@ -872,6 +872,23 @@ describe('catalog', () => {
         expect(out).toContain('export function registerUsersMcpCatalog(map: McpToolHandlerMap, container: Container): void {');
     });
 
+    it('keeps a settings block that says list: false out of the listing, with its settings, in the catalog', () => {
+        const out = catalogFile([opOperation('post', { sdk: 'stopUsers', mcp: mcpBlock({ list: false, confirm: true }), responses: user })]);
+        expect(out).not.toContain('registerUsersMcpTools');
+        expect(out).toContain("map.set('stop_users', container.get(StopUsersMcpTool));");
+        expect(out).toContain("'contractkit/confirm': true");
+    });
+
+    it('lists a settings block that says list: true, as one that says nothing', () => {
+        const out = catalogFile([opOperation('get', { sdk: 'listUsers', mcp: mcpBlock({ list: true }), responses: user })]);
+        expect(out).toContain('export function registerUsersMcpTools(map: McpToolHandlerMap, container: Container): void {');
+    });
+
+    it('generates nothing for list: false without the catalog, since nothing would reach it', () => {
+        const ops = [opOperation('get', { sdk: 'listUsers', mcp: mcpBlock({ list: false }), responses: user })];
+        expect(generateMcpFile(opRoot([opRoute('/users', ops)], 'users.op'))).not.toContain('ListUsersMcpTool');
+    });
+
     it('leaves out mcp: exclude', () => {
         expect(catalogFile([opOperation('get', { sdk: 'listUsers', mcp: 'exclude', responses: user })])).not.toContain('ListUsersMcpTool');
     });

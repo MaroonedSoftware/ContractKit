@@ -583,7 +583,7 @@
                     "include": "#comment"
                 },
                 {
-                    "match": "\\b(name|title|description|hint|ui|confirm)\\b\\s*(:)",
+                    "match": "\\b(name|title|description|hint|ui|confirm|list)\\b\\s*(:)",
                     "captures": {
                         "1": {
                             "name": "keyword.control.mcp-setting.ck"
