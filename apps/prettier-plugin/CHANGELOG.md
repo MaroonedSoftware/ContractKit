@@ -1,5 +1,12 @@
 # @contractkit/prettier-plugin-contractkit
 
+## 0.14.20
+
+### Patch Changes
+
+- Updated dependencies [a220b2b]
+    - @contractkit/core@0.40.0
+
 ## 0.14.19
 
 ### Patch Changes

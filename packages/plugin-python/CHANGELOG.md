@@ -1,5 +1,12 @@
 # @contractkit/contractkit-plugin-python
 
+## 0.18.3
+
+### Patch Changes
+
+- Updated dependencies [a220b2b]
+    - @contractkit/core@0.40.0
+
 ## 0.18.2
 
 ### Patch Changes

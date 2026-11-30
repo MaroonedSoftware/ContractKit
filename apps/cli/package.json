@@ -1,6 +1,6 @@
 {
     "name": "@contractkit/cli",
-    "version": "0.12.3",
+    "version": "0.12.4",
     "description": "Compiler for .ck files",
     "license": "MIT",
     "author": {
