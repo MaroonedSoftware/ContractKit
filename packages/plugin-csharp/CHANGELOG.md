@@ -1,5 +1,13 @@
 # @contractkit/plugin-csharp
 
+## 0.4.4
+
+### Patch Changes
+
+- Updated dependencies [e5a622c]
+- Updated dependencies [c7e1b49]
+    - @contractkit/core@0.39.0
+
 ## 0.4.3
 
 ### Patch Changes
