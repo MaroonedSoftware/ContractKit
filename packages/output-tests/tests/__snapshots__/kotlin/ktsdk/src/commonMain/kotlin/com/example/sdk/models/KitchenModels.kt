@@ -154,7 +154,7 @@ data class SharedInput(
 
 /**
  * Self recursion through lazy(), mutual recursion through Doc, every container, both union
- * forms, every scalar, and field names that are keywords in the target languages
+ * forms, every scalar, unanchored string patterns, and field names that are keywords in the target languages
  */
 @Serializable
 data class Folder(
@@ -168,6 +168,8 @@ data class Folder(
     val byName: Map<String, Folder>? = null,
     @Serializable(with = PairAsArraySerializer::class) val span: Pair<Long, Long>? = null,
     @Serializable(with = TripleAsArraySerializer::class) val stamped: Triple<Uuid, Instant, Boolean>? = null,
+    val slug: String? = null,
+    val kind: String? = null,
     val label: FolderLabel,
     val pinned: FolderPinned?,
     val instrument: FolderInstrument? = null,

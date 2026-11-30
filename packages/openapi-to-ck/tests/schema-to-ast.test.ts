@@ -70,6 +70,26 @@ describe('schemaToTypeNode', () => {
             expect(result).toEqual({ kind: 'scalar', name: 'string', regex: '^[a-z]+$' });
         });
 
+        it('keeps an anchored pattern without a note', () => {
+            const ctx = makeCtx();
+            schemaToTypeNode({ type: 'string', pattern: '^[a-z]+$' }, ctx);
+            expect(ctx.warnings.warnings).toEqual([]);
+        });
+
+        it('imports an unanchored pattern as the search it is, and says so', () => {
+            // JSON Schema `pattern` accepts "ABCa" for `[a-z]+`; a bare `regex=/[a-z]+/` would not.
+            const ctx = makeCtx();
+            const result = schemaToTypeNode({ type: 'string', pattern: '[a-z]+' }, ctx);
+            expect(result).toEqual({ kind: 'scalar', name: 'string', regex: '^[\\s\\S]*[a-z]+' });
+            expect(ctx.warnings.warnings).toEqual([
+                {
+                    path: '#/test',
+                    severity: 'info',
+                    message: 'pattern /[a-z]+/ is unanchored, so it matches any value containing a match; imported as regex=/^[\\s\\S]*[a-z]+/',
+                },
+            ]);
+        });
+
         it('converts integer → int', () => {
             const result = schemaToTypeNode({ type: 'integer' }, makeCtx());
             expect(result).toEqual({ kind: 'scalar', name: 'int' });

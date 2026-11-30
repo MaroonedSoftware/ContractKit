@@ -232,7 +232,7 @@ public sealed record SharedInput
 
 /// <summary>
 /// Self recursion through lazy(), mutual recursion through Doc, every container, both union
-/// forms, every scalar, and field names that are keywords in the target languages
+/// forms, every scalar, unanchored string patterns, and field names that are keywords in the target languages
 /// </summary>
 public sealed record Folder
 {
@@ -272,6 +272,14 @@ public sealed record Folder
     [JsonPropertyName("stamped")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public FolderStamped? Stamped { get; init; }
+
+    [JsonPropertyName("slug")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Slug { get; init; }
+
+    [JsonPropertyName("kind")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Kind { get; init; }
 
     [JsonPropertyName("label")]
     public required FolderLabel Label { get; init; }

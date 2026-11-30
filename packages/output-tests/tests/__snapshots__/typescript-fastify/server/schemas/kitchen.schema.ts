@@ -159,7 +159,7 @@ export type Tally = z.infer<typeof Tally>;
 
 /**
  * Self recursion through lazy(), mutual recursion through Doc, every container, both union
- * forms, every scalar, and field names that are keywords in the target languages
+ * forms, every scalar, unanchored string patterns, and field names that are keywords in the target languages
  * generated from [Folder](../../contracts/kitchen.ck)
 */
 export const Folder = z.strictObject({
@@ -173,6 +173,8 @@ export const Folder = z.strictObject({
     get byName() { return z.record(z.string(), Folder).optional(); },
     span: z.tuple([z.preprocess((v) => (typeof v === 'string' && v.trim() !== '' ? Number(v) : v), z.number().int()), z.preprocess((v) => (typeof v === 'string' && v.trim() !== '' ? Number(v) : v), z.number().int())]).optional(),
     stamped: z.tuple([z.uuid(), _ZodDatetime, z.preprocess((v) => v === 'true' ? true : v === 'false' ? false : v, z.boolean())]).optional(),
+    slug: z.string().regex(/^[a-z0-9-]+$/).optional(),
+    kind: z.string().regex(/^(?:file|dir)$/).optional(),
     label: z.union([z.string(), z.preprocess((v) => (typeof v === 'string' && v.trim() !== '' ? Number(v) : v), z.number().int())]),
     get pinned() { return z.union([Doc, Folder]).nullable(); },
     instrument: z.union([Card, Bank]).optional(),

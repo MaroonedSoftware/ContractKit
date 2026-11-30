@@ -84,7 +84,7 @@ class SharedInput(OwnedInput, Named):
     instrument: Instrument | None = None
 
 # Self recursion through lazy(), mutual recursion through Doc, every container, both union
-# forms, every scalar, and field names that are keywords in the target languages
+# forms, every scalar, unanchored string patterns, and field names that are keywords in the target languages
 class Folder(BaseModel):
     model_config = ConfigDict(populate_by_name=True)
 
@@ -98,6 +98,8 @@ class Folder(BaseModel):
     by_name: dict[str, Folder] | None = Field(alias="byName", default=None)
     span: tuple[int, int] | None = None
     stamped: tuple[UUID, datetime, bool] | None = None
+    slug: str | None = None
+    kind: str | None = None
     label: str | int
     pinned: Doc | Folder | None
     instrument: Card | Bank | None = None

@@ -931,6 +931,8 @@ components:
           prefixItems:
             - type: integer
             - type: integer
+          minItems: 2
+          maxItems: 2
         stamped:
           type: array
           prefixItems:
@@ -939,6 +941,14 @@ components:
             - type: string
               format: date-time
             - type: boolean
+          minItems: 3
+          maxItems: 3
+        slug:
+          type: string
+          pattern: '^[a-z0-9-]+$'
+        kind:
+          type: string
+          pattern: '^(?:file|dir)$'
         label:
           oneOf:
             - type: string
@@ -990,7 +1000,7 @@ components:
         extra: {}
         raw: {}
       required: [id, class, children, label, pinned, size, generation, price]
-      description: "Self recursion through lazy(), mutual recursion through Doc, every container, both union\nforms, every scalar, and field names that are keywords in the target languages"
+      description: "Self recursion through lazy(), mutual recursion through Doc, every container, both union\nforms, every scalar, unanchored string patterns, and field names that are keywords in the target languages"
     Tally:
       type: object
       properties:

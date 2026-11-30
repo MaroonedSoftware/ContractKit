@@ -6,10 +6,10 @@ mdx:
 ---
 
 > Self recursion through lazy(), mutual recursion through Doc, every container, both union
-> forms, every scalar, and field names that are keywords in the target languages
+> forms, every scalar, unanchored string patterns, and field names that are keywords in the target languages
 
 <details>
-<summary>Attributes (23)</summary>
+<summary>Attributes (25)</summary>
 
 | Attribute | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -23,6 +23,8 @@ mdx:
 | `byName` | `Record<string, Folder>` | No |  |
 | `span` | `[number, number]` | No |  |
 | `stamped` | `[string, string, boolean]` | No |  |
+| `slug` | `string` | No |  |
+| `kind` | `string` | No |  |
 | `label` | `string \| number` | Yes |  |
 | `pinned` | `Doc \| Folder` | Yes | *nullable* |
 | `instrument` | `Card \| Bank` | No |  |

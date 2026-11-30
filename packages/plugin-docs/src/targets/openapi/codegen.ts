@@ -9,6 +9,7 @@ import type {
     ParamSource,
 } from '@contractkit/core';
 import {
+    anchorRegex,
     decimalPattern,
     deriveSdkMethodName,
     MCP_EXCLUDE,
@@ -405,7 +406,14 @@ function typeToSchema(type: ContractTypeNode, modelMap?: Map<string, ModelNode>)
         case 'array':
             return arrayToSchema(type, modelMap);
         case 'tuple':
-            return { type: 'array', prefixItems: type.items.map(i => typeToSchema(i, modelMap)) };
+            // `prefixItems` alone constrains only the positions present, so bound the length to the
+            // tuple's arity: every generated validator rejects a missing or an extra element.
+            return {
+                type: 'array',
+                prefixItems: type.items.map(i => typeToSchema(i, modelMap)),
+                minItems: type.items.length,
+                maxItems: type.items.length,
+            };
         case 'record':
             return { type: 'object', additionalProperties: typeToSchema(type.value, modelMap) };
         case 'enum':
@@ -483,7 +491,9 @@ export function scalarToSchema(type: import('@contractkit/core').ScalarTypeNode)
                 s.minLength = type.len;
                 s.maxLength = type.len;
             }
-            if (type.regex) s.pattern = type.regex;
+            // JSON Schema `pattern` is an unanchored search, while `regex=` means the whole value
+            // must match, so publish the same anchored form the generated validators enforce.
+            if (type.regex) s.pattern = anchorRegex(type.regex);
             break;
         case 'number':
             s.type = 'number';

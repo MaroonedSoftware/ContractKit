@@ -15,6 +15,7 @@ export * from './validate-project.js';
 export * from './plugin.js';
 export * from './content-type.js';
 export * from './decimal-pattern.js';
+export * from './regex-anchor.js';
 export * from './path-params.js';
 export * from './sdk-method-name.js';
 export * from './mcp-hints.js';
