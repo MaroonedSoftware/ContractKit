@@ -356,6 +356,13 @@ export interface McpConfigNode {
      * naming one is published with `_meta.ui.resourceUri`; the server registers the resource itself.
      */
     ui?: string;
+    /**
+     * Whether a call to this tool needs the person's own confirmation in their MCP client before it
+     * runs. From `confirm: true` / `confirm: false`; unset and `false` both mean no. A tool that sets it
+     * is published with `_meta['contractkit/confirm']: true`, and the server enforces it: ContractKit
+     * only declares the requirement.
+     */
+    confirm?: boolean;
     loc: SourceLocation;
 }
 

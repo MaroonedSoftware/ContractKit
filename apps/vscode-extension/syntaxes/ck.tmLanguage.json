@@ -583,7 +583,7 @@
                     "include": "#comment"
                 },
                 {
-                    "match": "\\b(name|title|description|hint)\\b\\s*(:)",
+                    "match": "\\b(name|title|description|hint|ui|confirm)\\b\\s*(:)",
                     "captures": {
                         "1": {
                             "name": "keyword.control.mcp-setting.ck"
@@ -596,6 +596,9 @@
                 {
                     "match": "\\b(readOnly|nonReadOnly|idempotent|nonIdempotent|destructive|nonDestructive|openWorld|closedWorld)\\b",
                     "name": "constant.language.mcp-hint.ck"
+                },
+                {
+                    "include": "#boolean-literal"
                 },
                 {
                     "include": "#string-literal"
