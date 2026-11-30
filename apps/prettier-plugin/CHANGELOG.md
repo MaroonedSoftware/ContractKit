@@ -1,5 +1,12 @@
 # @contractkit/prettier-plugin-contractkit
 
+## 0.14.18
+
+### Patch Changes
+
+- Updated dependencies [7e5e2f8]
+    - @contractkit/core@0.38.0
+
 ## 0.14.17
 
 ### Patch Changes
