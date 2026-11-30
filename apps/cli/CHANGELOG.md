@@ -1,5 +1,13 @@
 # @contractkit/cli
 
+## 0.12.4
+
+### Patch Changes
+
+- Updated dependencies [a220b2b]
+    - @contractkit/core@0.40.0
+    - @contractkit/openapi-to-ck@0.12.17
+
 ## 0.12.3
 
 ### Patch Changes

@@ -1,5 +1,12 @@
 # @contractkit/contractkit-plugin-bruno
 
+## 1.6.16
+
+### Patch Changes
+
+- Updated dependencies [a220b2b]
+    - @contractkit/core@0.40.0
+
 ## 1.6.15
 
 ### Patch Changes

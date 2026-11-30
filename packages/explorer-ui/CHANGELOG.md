@@ -1,5 +1,12 @@
 # @contractkit/explorer-ui
 
+## 0.5.17
+
+### Patch Changes
+
+- Updated dependencies [a220b2b]
+    - @contractkit/core@0.40.0
+
 ## 0.5.16
 
 ### Patch Changes

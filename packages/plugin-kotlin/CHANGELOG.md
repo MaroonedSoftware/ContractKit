@@ -1,5 +1,12 @@
 # @contractkit/plugin-kotlin
 
+## 0.3.5
+
+### Patch Changes
+
+- Updated dependencies [a220b2b]
+    - @contractkit/core@0.40.0
+
 ## 0.3.4
 
 ### Patch Changes

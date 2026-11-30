@@ -1,5 +1,14 @@
 # @contractkit/vscode-extension
 
+## 0.14.25
+
+### Patch Changes
+
+- Updated dependencies [a220b2b]
+    - @contractkit/core@0.40.0
+    - @contractkit/prettier-plugin@0.14.20
+    - @contractkit/explorer-ui@0.5.17
+
 ## 0.14.24
 
 ### Patch Changes
