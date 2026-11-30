@@ -1484,6 +1484,25 @@ operation /routes: {
             expect(diag.getAll().some(d => d.severity === 'error' && /'ui' expects a quoted ui:\/\/ URI/.test(d.message))).toBe(true);
         });
 
+        it('parses confirm: true and confirm: false', () => {
+            const on = parse('operation /r: { post: { mcp: { confirm: true } } }');
+            expect(on.diag.hasErrors()).toBe(false);
+            expect(on.root.routes[0]!.operations[0]!.mcp).toMatchObject({ confirm: true });
+            const off = parse('operation /r: { post: { mcp: { confirm: false } } }');
+            expect(off.diag.hasErrors()).toBe(false);
+            expect(off.root.routes[0]!.operations[0]!.mcp).toMatchObject({ confirm: false });
+        });
+
+        it('leaves confirm unset when the block omits it', () => {
+            const { root } = parse('operation /r: { post: { mcp: { name: "x" } } }');
+            expect(root.routes[0]!.operations[0]!.mcp).not.toHaveProperty('confirm');
+        });
+
+        it.each(['"true"', 'yes', 'true, false'])('errors when confirm is %s', value => {
+            const { diag } = parse(`operation /r: { post: { mcp: { confirm: ${value} } } }`);
+            expect(diag.getAll().some(d => d.severity === 'error' && /'confirm' expects true or false/.test(d.message))).toBe(true);
+        });
+
         it('errors on duplicate setting key', () => {
             const { diag } = parse('operation /r: { get: { mcp: { name: "a"\n  name: "b" } } }');
             expect(diag.getAll().some(d => d.severity === 'error' && /Duplicate mcp setting 'name'/.test(d.message))).toBe(true);

@@ -1159,6 +1159,7 @@ Settings:
 | `description` | quoted string | LLM-facing tool description (distinct from the `#` doc comment) |
 | `hint` | comma-separated tokens | MCP tool annotation hints |
 | `ui` | quoted `ui://` URI | The MCP App (MCP UI) a host renders with the tool's results |
+| `confirm` | `true` / `false` | Whether a call needs the person's own confirmation in their MCP client before it runs |
 
 `hint` is a bracket-less comma-separated token list (like `enum(...)` args without the parens). Each token sets one MCP annotation; positive/negative pairs let you turn a hint on or off (two of the four default to `true` in MCP):
 
@@ -1192,6 +1193,20 @@ get: {
         ui: "ui://acme/order.review"
     }
     response: { 200: { application/json: Order } }
+}
+```
+
+`confirm: true` declares that a call to the tool must be confirmed by the person using the MCP client, not just by the model choosing it: moving money, changing pay, or adding a person, say. ContractKit only declares the requirement; the server enforces it, typically by asking the client to show the exact change (MCP elicitation) and refusing the call when the client cannot. The annotation hints are advice a client may ignore, so `confirm` is separate from them and never implied by `destructive`. `confirm: false` and leaving it out both mean no confirmation. Any value other than `true` or `false` is a compile-time error. The TypeScript plugin publishes it in the tool definition's `_meta` as `'contractkit/confirm': true`, and leaves the generated handler unchanged: the server's dispatcher or transport reads the flag from the definition and runs its own confirmation before calling the tool.
+
+```ck
+post: {
+    service: PayoutsService.create
+    mcp: {
+        hint: destructive
+        confirm: true
+    }
+    request: { application/json: PayoutRequest }
+    response: { 201: { application/json: Payout } }
 }
 ```
 

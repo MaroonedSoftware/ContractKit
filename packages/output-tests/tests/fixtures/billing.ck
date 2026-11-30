@@ -284,7 +284,9 @@ operation /payments/by-date/scoped: {
     post: { # save a scoped search
         sdk: saveScopedSearch
         service: PaymentService.saveScopedSearch
-        mcp: true
+        mcp: {
+            confirm: true
+        }
         query: ScopedFilter
         request: {
             application/json: PaymentScope & SnakeFilter
