@@ -22,6 +22,7 @@ import {
     computeModelsWithOutput as ckComputeModelsWithOutput,
     collectExternalOutputRefs as ckCollectExternalOutputRefs,
     resolveEffectiveFields,
+    anchorRegex,
 } from '@contractkit/core';
 import { escapeJsDocLines, escapeSingleQuoted, sourceLink } from './ts-render.js';
 import { applyKeyCase, collectExternalWireInputRefs, flattenFormatChain, renamingCase, renderWireInputModel } from './codegen-wire-input.js';
@@ -825,29 +826,12 @@ export function renderType(
 }
 
 /**
- * Render a regex source as a JS regex literal for `.regex(...)`. If the source already has
- * anchors (`^` at the start and/or an unescaped `$` at the end) we trust the user's intent
- * and emit it as-is; otherwise we wrap with `^...$` so contracts default to full-match
- * semantics. Forward slashes are always escaped since `/` is the literal delimiter.
+ * Render a regex source as a JS regex literal for `.regex(...)`, anchored by the shared
+ * `anchorRegex` rule so the Zod schema accepts exactly what the published OpenAPI `pattern` does.
+ * Forward slashes are escaped since `/` is the literal delimiter.
  */
 function renderRegexLiteral(source: string): string {
-    const body = source.replace(/\//g, '\\/');
-    if (regexHasAnchor(source)) return `/${body}/`;
-    return `/^${body}$/`;
-}
-
-function regexHasAnchor(source: string): boolean {
-    if (source.startsWith('^')) return true;
-    if (!source.endsWith('$')) return false;
-    // The trailing `$` is an anchor only if it isn't escaped — count immediately preceding
-    // backslashes; an even count (including zero) means `$` is unescaped.
-    let i = source.length - 2;
-    let backslashes = 0;
-    while (i >= 0 && source[i] === '\\') {
-        backslashes++;
-        i--;
-    }
-    return backslashes % 2 === 0;
+    return `/${anchorRegex(source).replace(/\//g, '\\/')}/`;
 }
 
 /**

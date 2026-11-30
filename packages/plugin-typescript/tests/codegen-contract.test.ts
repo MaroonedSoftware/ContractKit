@@ -92,6 +92,10 @@ describe('renderType', () => {
             expect(renderType(scalarType('string', { regex: 'price:\\$' }))).toBe('z.string().regex(/^price:\\$$/)');
         });
 
+        it('groups a top-level alternation so both branches are anchored', () => {
+            expect(renderType(scalarType('string', { regex: 'cat|dog' }))).toBe('z.string().regex(/^(?:cat|dog)$/)');
+        });
+
         it('coerces number from a string, rejecting what Number() would swallow', () => {
             expect(renderType(scalarType('number'))).toBe(NUM);
         });
