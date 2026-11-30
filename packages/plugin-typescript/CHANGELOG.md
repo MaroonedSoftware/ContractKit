@@ -1,5 +1,16 @@
 # @contractkit/contractkit-plugin-typescript
 
+## 0.45.0
+
+### Minor Changes
+
+- b060b55: A generated MCP tool whose operation sets `mcp: { confirm: true }` reports `'contractkit/confirm': true` in its definition's `_meta`, beside `contractkit/security` and `contractkit/area`. The handler itself is unchanged: the server reads the flag and runs its own confirmation before dispatching the call. Tools without the flag carry no such key, so existing output is unchanged.
+
+### Patch Changes
+
+- Updated dependencies [7e5e2f8]
+    - @contractkit/core@0.38.0
+
 ## 0.44.0
 
 ### Minor Changes

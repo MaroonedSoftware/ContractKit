@@ -1,5 +1,12 @@
 # @contractkit/contractkit-plugin-python
 
+## 0.18.1
+
+### Patch Changes
+
+- Updated dependencies [7e5e2f8]
+    - @contractkit/core@0.38.0
+
 ## 0.18.0
 
 ### Minor Changes

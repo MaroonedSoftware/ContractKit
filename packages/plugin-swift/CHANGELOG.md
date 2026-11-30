@@ -1,5 +1,12 @@
 # @contractkit/plugin-swift
 
+## 0.3.3
+
+### Patch Changes
+
+- Updated dependencies [7e5e2f8]
+    - @contractkit/core@0.38.0
+
 ## 0.3.2
 
 ### Patch Changes
