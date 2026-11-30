@@ -57,3 +57,21 @@ export function anchorRegex(source: string): string {
     if (regexHasAnchor(source)) return source;
     return hasTopLevelAlternation(source) ? `^(?:${source})$` : `^${source}$`;
 }
+
+/**
+ * The `regex=` source that means what a JSON Schema `pattern` means. The inverse of `anchorRegex`,
+ * for the OpenAPI importer.
+ *
+ * A JSON Schema `pattern` is an unanchored search: `[a-z]+` accepts `"ABCa"`, because it contains a
+ * match. A `regex=` constraint must match the whole value, so an unanchored pattern comes back with
+ * a leading `^[\s\S]*`. That anchors the source, so `anchorRegex` leaves it alone and the generated
+ * validators search for the pattern exactly as the spec does. `[\s\S]` rather than `.` because `.`
+ * stops at a line break, where the search does not. A top-level alternation is grouped, since
+ * `^[\s\S]*cat|dog` would anchor only the first branch.
+ *
+ * A pattern that already anchors itself means the same thing on both sides and is returned as is.
+ */
+export function regexFromJsonSchemaPattern(pattern: string): string {
+    if (regexHasAnchor(pattern)) return pattern;
+    return hasTopLevelAlternation(pattern) ? `^[\\s\\S]*(?:${pattern})` : `^[\\s\\S]*${pattern}`;
+}

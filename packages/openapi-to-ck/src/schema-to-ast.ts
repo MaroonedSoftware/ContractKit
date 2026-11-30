@@ -1,4 +1,5 @@
 import type { ContractTypeNode, FieldDefault, ScalarTypeNode, ModelNode, FieldNode, SourceLocation } from '@contractkit/core';
+import { regexFromJsonSchemaPattern, regexHasAnchor } from '@contractkit/core';
 import type { NormalizedSchema } from './types.js';
 import { extractRefName } from './circular-refs.js';
 import type { WarningCollector } from './warnings.js';
@@ -204,7 +205,7 @@ export function schemaToTypeNode(schema: NormalizedSchema, ctx: SchemaContext): 
 
     switch (baseType) {
         case 'string':
-            typeNode = stringSchemaToType(schema);
+            typeNode = stringSchemaToType(schema, ctx);
             break;
         case 'integer':
             typeNode = integerSchemaToType(schema);
@@ -238,7 +239,7 @@ export function schemaToTypeNode(schema: NormalizedSchema, ctx: SchemaContext): 
 
 // ─── Type-Specific Converters ─────────────────────────────────────────────
 
-function stringSchemaToType(schema: NormalizedSchema): ContractTypeNode {
+function stringSchemaToType(schema: NormalizedSchema, ctx: SchemaContext): ContractTypeNode {
     // `decimal` carries its constraints in extensions rather than in `minimum`/`maximum`, and its
     // `pattern` is derived from `scale` — reimporting that pattern as a `regex=` modifier would
     // both duplicate the constraint and stop the value round-tripping to the same `.ck` source.
@@ -275,7 +276,15 @@ function stringSchemaToType(schema: NormalizedSchema): ContractTypeNode {
         if (schema.minLength !== undefined) mods.min = schema.minLength;
         if (schema.maxLength !== undefined) mods.max = schema.maxLength;
     }
-    if (schema.pattern) mods.regex = schema.pattern;
+    if (schema.pattern) {
+        // A JSON Schema `pattern` is a search and `regex=` a full match, so an unanchored pattern
+        // is rewritten to keep the spec's meaning. Many specs leave the anchors off by accident, so
+        // say so: anchoring the result in the `.ck` file is the fix when a full match was meant.
+        mods.regex = regexFromJsonSchemaPattern(schema.pattern);
+        if (!regexHasAnchor(schema.pattern)) {
+            ctx.warnings.info(ctx.path, `pattern /${schema.pattern}/ is unanchored, so it matches any value containing a match; imported as regex=/${mods.regex}/`);
+        }
+    }
     if (schema.format && !FORMAT_TO_SCALAR[schema.format]) mods.format = schema.format;
 
     return { kind: 'scalar', name: 'string', ...mods };
