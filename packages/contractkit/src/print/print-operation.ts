@@ -252,6 +252,7 @@ function printMcpBlock(mcp: McpConfigNode): string[] {
     if (tokens.length > 0) lines.push(`${I3}hint: ${tokens.join(', ')}`);
     if (mcp.ui !== undefined) lines.push(`${I3}ui: "${escapeString(mcp.ui)}"`);
     if (mcp.confirm !== undefined) lines.push(`${I3}confirm: ${mcp.confirm}`);
+    if (mcp.list !== undefined) lines.push(`${I3}list: ${mcp.list}`);
     lines.push(`${I2}}`);
     return lines;
 }

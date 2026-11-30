@@ -637,6 +637,20 @@ operation /payouts: {
         expect(roundTrip(source.replace('confirm: true', 'confirm: false'))).toContain('            confirm: false');
     });
 
+    it('round-trips mcp list through parse', () => {
+        const source = `\
+operation /playout/stop: {
+    post: {
+        mcp: {
+            confirm: true
+            list: false
+        }
+    }
+}
+`;
+        expect(roundTrip(source)).toBe(source);
+    });
+
     it('round-trips mcp: true / false through parse', () => {
         expect(roundTrip('operation /a: {\n    get: {\n        mcp: true\n    }\n}\n')).toContain('        mcp: true');
         expect(roundTrip('operation /b: {\n    get: {\n        mcp: false\n    }\n}\n')).toContain('        mcp: false');

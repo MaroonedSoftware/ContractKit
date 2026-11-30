@@ -1407,15 +1407,16 @@ export function createSemantics(grammar: Grammar) {
                         continue;
                     }
                     node.ui = uri;
-                } else if (field.key === 'confirm') {
+                } else if (field.key === 'confirm' || field.key === 'list') {
                     // `true` and `false` arrive as a one-token identifier list: the field grammar has no
                     // boolean form, and adding one would make `hint: true` ambiguous.
                     const tokens = field.valueKind === 'hintList' ? (field.value as string[]) : [];
                     if (tokens.length !== 1 || (tokens[0] !== 'true' && tokens[0] !== 'false')) {
-                        diag?.error(file, field.line, `mcp setting 'confirm' expects true or false, e.g. \`confirm: true\``);
+                        const example = field.key === 'list' ? 'list: false' : 'confirm: true';
+                        diag?.error(file, field.line, `mcp setting '${field.key}' expects true or false, e.g. \`${example}\``);
                         continue;
                     }
-                    node.confirm = tokens[0] === 'true';
+                    node[field.key] = tokens[0] === 'true';
                 } else if (field.key === 'hint') {
                     if (field.valueKind !== 'hintList') {
                         diag?.error(file, field.line, `mcp 'hint' expects a comma-separated token list, e.g. \`hint: readOnly, nonDestructive\``);

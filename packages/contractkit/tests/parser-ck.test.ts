@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { parseCk } from '../src/parser.js';
 import { DiagnosticCollector } from '../src/diagnostics.js';
-import { resolveModifiers, resolveSecurity, SECURITY_NONE, SCALAR_NAMES } from '../src/ast.js';
+import { isMcpTool, resolveModifiers, resolveSecurity, SECURITY_NONE, SCALAR_NAMES } from '../src/ast.js';
 import type {
     ScalarTypeNode,
     ArrayTypeNode,
@@ -1496,6 +1496,27 @@ operation /routes: {
         it('leaves confirm unset when the block omits it', () => {
             const { root } = parse('operation /r: { post: { mcp: { name: "x" } } }');
             expect(root.routes[0]!.operations[0]!.mcp).not.toHaveProperty('confirm');
+        });
+
+        it('parses list: false and list: true', () => {
+            const off = parse('operation /r: { post: { mcp: { list: false\n  confirm: true } } }');
+            expect(off.diag.hasErrors()).toBe(false);
+            expect(off.root.routes[0]!.operations[0]!.mcp).toMatchObject({ list: false, confirm: true });
+            expect(isMcpTool(off.root.routes[0]!.operations[0]!)).toBe(false);
+            const on = parse('operation /r: { post: { mcp: { list: true } } }');
+            expect(on.root.routes[0]!.operations[0]!.mcp).toMatchObject({ list: true });
+            expect(isMcpTool(on.root.routes[0]!.operations[0]!)).toBe(true);
+        });
+
+        it('lists a settings block that leaves list unset', () => {
+            const { root } = parse('operation /r: { post: { mcp: { name: "x" } } }');
+            expect(root.routes[0]!.operations[0]!.mcp).not.toHaveProperty('list');
+            expect(isMcpTool(root.routes[0]!.operations[0]!)).toBe(true);
+        });
+
+        it.each(['"false"', 'no', 'false, true'])('errors when list is %s', value => {
+            const { diag } = parse(`operation /r: { post: { mcp: { list: ${value} } } }`);
+            expect(diag.getAll().some(d => d.severity === 'error' && /'list' expects true or false/.test(d.message))).toBe(true);
         });
 
         it.each(['"true"', 'yes', 'true, false'])('errors when confirm is %s', value => {

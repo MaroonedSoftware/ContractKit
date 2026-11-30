@@ -204,7 +204,7 @@ registry.register(McpToolHandlerMap).useFactory(registerMcpTools).asSingleton();
 registry.register(McpToolCatalog).useFactory(registerMcpCatalog).asSingleton();
 ```
 
-Nothing lists the catalog in `tools/list`. It is for a meta tool you write, one that searches the API, say, which looks a handler up by name, reads its `definition`, and calls `handle()` the same way the dispatcher would. `registerMcpTools` still holds the flagged operations only.
+An operation flagged with a settings block that says `list: false` is in the catalog with its settings (description, hints, `confirm`) and stays out of `registerMcpTools`. Nothing lists the catalog in `tools/list`. It is for a meta tool you write, one that searches the API, say, which looks a handler up by name, reads its `definition`, and calls `handle()` the same way the dispatcher would. `registerMcpTools` still holds the flagged operations only.
 
 An operation stays out of the catalog when it declares `mcp: exclude`, or when a tool cannot serve it: a multipart request, a response that is not JSON (audio, an HLS playlist), or a `format()` result. `internal` operations stay out unless `includeInternal` is set. Every handler is named the way a tool is (`mcp.name`, `sdk`, `name`, then method and path), and two operations deriving the same name are a generation error.
 

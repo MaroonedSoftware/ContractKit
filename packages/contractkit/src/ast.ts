@@ -363,6 +363,14 @@ export interface McpConfigNode {
      * only declares the requirement.
      */
     confirm?: boolean;
+    /**
+     * Whether the tool is listed in `tools/list`. From `list: true` / `list: false`; unset means listed,
+     * as any settings block always was. `list: false` keeps the block's settings (hints, `confirm`,
+     * the description) on the operation's handler in an MCP catalog of every operation without
+     * listing it: a server with a few listed tools and a meta tool over the rest can mark an unlisted
+     * operation `confirm: true`. See {@link isMcpTool}.
+     */
+    list?: boolean;
     loc: SourceLocation;
 }
 
@@ -465,9 +473,9 @@ export interface OpRouteNode {
  * `public` on an operation acts as an explicit override that clears inherited modifiers;
  * it is stripped from the returned array (it is not a codegen modifier itself).
  */
-/** Whether an operation is exposed as an MCP tool: `mcp: true` or a settings block. */
+/** Whether an operation is listed as an MCP tool: `mcp: true`, or a settings block that does not say `list: false`. */
 export function isMcpTool(op: OpOperationNode): boolean {
-    return op.mcp === true || typeof op.mcp === 'object';
+    return op.mcp === true || (typeof op.mcp === 'object' && op.mcp.list !== false);
 }
 
 export function resolveModifiers(route: OpRouteNode, op: OpOperationNode): RouteModifier[] {
