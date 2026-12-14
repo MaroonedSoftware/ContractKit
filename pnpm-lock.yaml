@@ -47,6 +47,9 @@ importers:
       '@contractkit/openapi-to-ck':
         specifier: workspace:*
         version: link:../../packages/openapi-to-ck
+      '@contractkit/plugin-docs':
+        specifier: workspace:*
+        version: link:../../packages/plugin-docs
       glob:
         specifier: ^13.0.6
         version: 13.0.6

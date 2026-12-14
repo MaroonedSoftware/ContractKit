@@ -52,6 +52,22 @@ describe('generateMarkdown', () => {
             expect(output).toContain('# API Reference');
         });
 
+        it('uses the title as the heading when one is given', () => {
+            const output = generateMarkdown({ contractRoots: [], opRoots: [], title: 'Pet Store API' });
+            expect(output).toMatch(/^# Pet Store API\n/);
+            expect(output).not.toContain('# API Reference');
+        });
+
+        it('keeps a multi-line title on the heading line', () => {
+            const output = generateMarkdown({ contractRoots: [], opRoots: [], title: '  Pet\n  Store  ' });
+            expect(output).toMatch(/^# Pet Store\n/);
+        });
+
+        it('falls back to API Reference for a blank title', () => {
+            const output = generateMarkdown({ contractRoots: [], opRoots: [], title: '   ' });
+            expect(output).toMatch(/^# API Reference\n/);
+        });
+
         it('includes Endpoints section when ops exist', () => {
             const op = opRoot([opRoute('/users', [opOperation('get')])]);
             const output = generateMarkdown({ contractRoots: [], opRoots: [op] });

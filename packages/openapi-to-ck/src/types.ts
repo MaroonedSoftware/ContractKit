@@ -30,6 +30,8 @@ export interface ConvertResult {
     files: Map<string, string>;
     /** All warnings collected during conversion. */
     warnings: Warning[];
+    /** The spec's `info.title`, when it declares a non-empty one. */
+    title?: string;
 }
 
 export interface Warning {

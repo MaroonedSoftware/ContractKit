@@ -205,6 +205,8 @@ export interface MarkdownCodegenContext {
     includeInternal?: boolean;
     /** Display names for area groups, keyed by the `area` meta value. */
     areaLabels?: AreaLabels;
+    /** The document's top-level heading. Default: `API Reference`. */
+    title?: string;
 }
 
 /**
@@ -219,7 +221,8 @@ export function generateMarkdown(ctx: MarkdownCodegenContext): string {
     const modelIndex = buildModelIndex(contractRoots);
     const lines: string[] = [];
 
-    lines.push('# API Reference');
+    // A heading is one line; a title carrying newlines would spill into the body.
+    lines.push(`# ${ctx.title?.replace(/\s+/g, ' ').trim() || 'API Reference'}`);
     lines.push('');
 
     // ── Collect grouped data ─────────────────────────────────────

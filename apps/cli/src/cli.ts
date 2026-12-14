@@ -4,6 +4,7 @@
 // Each plugin may expose a `command` hook — the CLI dispatches subcommands
 // to the first plugin whose command.name matches argv[2].
 import { default as importOpenApiPlugin } from '@contractkit/openapi-to-ck/plugin';
+import { default as openApiToMarkdownPlugin } from './commands/openapi-to-markdown.js';
 
 import { readFileSync, writeFileSync, mkdirSync, existsSync, unlinkSync } from 'node:fs';
 import { resolve, join, dirname } from 'node:path';
@@ -39,7 +40,7 @@ interface CliArgs {
     help: boolean;
 }
 
-const BUILTIN_COMMAND_PLUGINS = [importOpenApiPlugin];
+const BUILTIN_COMMAND_PLUGINS = [importOpenApiPlugin, openApiToMarkdownPlugin];
 
 function printHelp(): void {
     console.log('Usage: contractkit [command] [options]');
