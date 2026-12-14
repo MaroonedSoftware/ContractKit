@@ -14,7 +14,8 @@ reverse direction. All published packages use the `@contractkit` scope.
 - `packages/contractkit` (`@contractkit/core`): grammar, parser, AST, validators, the one `.ck`
   printer (`src/print/`), and the rules every generator shares.
 - `packages/plugin-{typescript,python,kotlin,swift,csharp,docs,bruno}`: the generators.
-- `packages/openapi-to-ck`: OpenAPI to `.ck`, exposed as `contractkit import-openapi`.
+- `packages/openapi-to-ck`: OpenAPI to `.ck`, exposed as `contractkit import-openapi`. The CLI's
+  `openapi-to-markdown` command (`apps/cli/src/commands/`) chains it into plugin-docs' markdown target.
 - `packages/explorer-ui`: HTML renderer over AST nodes, used by the editor's API preview.
 - `packages/output-tests` (`@repo/output-tests`, private): snapshots and compile checks of real
   generated output.
