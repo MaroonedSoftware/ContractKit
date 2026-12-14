@@ -243,7 +243,7 @@ rebuild to pick up `Runtime/Polyfills.cs`, then edit the project file by hand:
   </PropertyGroup>
 
   <ItemGroup Condition="'$(TargetFramework)' == 'netstandard2.0'">
-    <PackageReference Include="System.Text.Json" Version="10.0.12" />
+    <PackageReference Include="System.Text.Json" Version="10.0.16" />
   </ItemGroup>
 ```
 

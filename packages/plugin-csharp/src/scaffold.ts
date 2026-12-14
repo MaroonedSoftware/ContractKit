@@ -21,7 +21,7 @@ export type CSharpTargetFramework = 'netstandard2.0' | 'net10.0';
  */
 export const SCAFFOLD_VERSIONS = {
     targetFramework: 'net10.0',
-    systemTextJson: '10.0.12',
+    systemTextJson: '10.0.16',
     /** The oldest language version the generated sources compile under: records, `required`, primary constructors. */
     netstandardLangVersion: '12.0',
 } as const;
