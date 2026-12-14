@@ -39,11 +39,16 @@ describe('convertOpenApiToMarkdown', () => {
     it('renders endpoints and models through the markdown target', async () => {
         const { markdown, errors } = await convertOpenApiToMarkdown({ input: SPEC });
         expect(errors).toEqual([]);
-        expect(markdown).toMatch(/^# API Reference/);
+        expect(markdown).toMatch(/^# Pets\n/);
         expect(markdown).toContain('#### Get a pet');
         expect(markdown).toContain('**`GET`** `/pets/{petId}`');
         expect(markdown).toContain('What the pet answers to.');
         expect(markdown).toMatch(/\[Pet\]\(#pet\)/);
+    });
+
+    it('falls back to API Reference when the spec has no title', async () => {
+        const { markdown } = await convertOpenApiToMarkdown({ input: { ...SPEC, info: { version: '1.0.0' } } });
+        expect(markdown).toMatch(/^# API Reference\n/);
     });
 
     it('groups by tag, with area labels naming the sections', async () => {
@@ -95,7 +100,7 @@ describe('contractkit openapi-to-markdown', () => {
     it('writes only the document to stdout with -o -', () => {
         const { status, stdout } = run('spec.json', '-o', '-');
         expect(status).toBe(0);
-        expect(stdout).toMatch(/^# API Reference/);
+        expect(stdout).toMatch(/^# Pets\n/);
     });
 
     it('fails with usage on a missing spec path or a bad option', () => {

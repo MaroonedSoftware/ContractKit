@@ -84,7 +84,11 @@ export async function convertOpenApiToCk(options: ConvertOptions): Promise<Conve
     // Step 8: Check what we are about to hand back actually compiles
     checkGeneratedFiles(files, warnings);
 
-    return { files, warnings: warnings.warnings };
+    // Read from the raw document: `normalize` fills a missing title with a placeholder.
+    const rawTitle = (rawDoc.info as { title?: unknown } | undefined)?.title;
+    const title = typeof rawTitle === 'string' && rawTitle.trim() ? rawTitle.trim() : undefined;
+
+    return { files, warnings: warnings.warnings, ...(title ? { title } : {}) };
 }
 
 /**

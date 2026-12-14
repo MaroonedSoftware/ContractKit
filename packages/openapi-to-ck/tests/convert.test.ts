@@ -9,6 +9,20 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const fixturesDir = resolve(__dirname, 'fixtures');
 
 describe('convertOpenApiToCk', () => {
+    describe('title', () => {
+        const spec = (info: Record<string, unknown>) => ({ openapi: '3.1.0', info, paths: {} });
+
+        it("returns the spec's info.title", async () => {
+            const result = await convertOpenApiToCk({ input: spec({ title: ' Pet Store ', version: '1' }) });
+            expect(result.title).toBe('Pet Store');
+        });
+
+        it('leaves title unset when the spec has none', async () => {
+            expect((await convertOpenApiToCk({ input: spec({ version: '1' }) })).title).toBeUndefined();
+            expect((await convertOpenApiToCk({ input: spec({ title: '', version: '1' }) })).title).toBeUndefined();
+        });
+    });
+
     describe('OpenAPI 3.1 Petstore', () => {
         it('converts to split .ck files by tag', async () => {
             const spec = JSON.parse(readFileSync(resolve(fixturesDir, 'petstore-3.1.json'), 'utf-8'));

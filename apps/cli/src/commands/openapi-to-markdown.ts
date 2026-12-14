@@ -56,7 +56,7 @@ export async function convertOpenApiToMarkdown(options: OpenApiToMarkdownOptions
     const errors = diag.getAll().filter(d => d.severity === 'error');
     if (errors.length > 0) return { markdown: '', warnings: converted.warnings, errors };
 
-    const markdown = generateMarkdown({ contractRoots, opRoots, areaLabels: options.areaLabels });
+    const markdown = generateMarkdown({ contractRoots, opRoots, areaLabels: options.areaLabels, title: converted.title });
     return { markdown, warnings: converted.warnings, errors };
 }
 

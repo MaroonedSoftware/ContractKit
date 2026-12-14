@@ -99,7 +99,7 @@ Plugins can register additional CLI subcommands via the `command` hook. `@contra
 contractkit import-openapi openapi.yaml --output contracts/
 ```
 
-`openapi-to-markdown` renders an OpenAPI spec as a single Markdown API reference, without writing any `.ck` files. It runs the spec through `import-openapi` in memory and renders the result with the [`@contractkit/plugin-docs`](../../packages/plugin-docs) markdown target, so the document matches what a build of the imported contracts would produce. Endpoints and models are grouped by OpenAPI tag:
+`openapi-to-markdown` renders an OpenAPI spec as a single Markdown API reference, without writing any `.ck` files. It runs the spec through `import-openapi` in memory and renders the result with the [`@contractkit/plugin-docs`](../../packages/plugin-docs) markdown target, so the document matches what a build of the imported contracts would produce. The heading is the spec's `info.title`, or `API Reference` when it has none. Endpoints and models are grouped by OpenAPI tag:
 
 ```bash
 contractkit openapi-to-markdown openapi.yaml --output docs/api-reference.md --area-label pets="Pet Store"
