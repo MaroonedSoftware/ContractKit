@@ -11,8 +11,8 @@ import { buildOnce, buildWithPlugin, ROOT_DIR, type EmittedFiles } from './harne
  * Whether the generated C# SDK actually compiles.
  *
  * Snapshots catch a change in what is emitted; they cannot tell a valid file from one the compiler
- * rejects. The Kotlin plugin has no equivalent check, and three of its first four released fixes
- * were compile errors a real toolchain would have caught. `-warnaserror` is deliberate: the
+ * rejects. The Kotlin plugin was released without a check like this, and three of its first four
+ * fixes were compile errors a real toolchain would have caught. `-warnaserror` is deliberate: the
  * generator's own invariant is that every property is `required` or initialized, so a nullable
  * warning means the generator has a gap.
  *

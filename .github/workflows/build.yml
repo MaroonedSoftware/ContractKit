@@ -37,6 +37,24 @@ jobs:
               with:
                   dotnet-version: 10.0.x
 
+            # Likewise for the Kotlin output test, which builds the generated SDK's own Gradle project.
+            # `basic` is the action's open-source cache; the default one is a commercial library.
+            - name: Setup Gradle
+              uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6
+              with:
+                  gradle-version: 8.14.3
+                  cache-provider: basic
+
+            # The compile checks skip themselves when their toolchain is missing, so a missing one has
+            # to fail here. Swift and Java come with the runner image; if it ever drops one, add a setup
+            # step for it above.
+            - name: Check SDK toolchains
+              run: |
+                  dotnet --version
+                  swift --version
+                  java -version
+                  gradle --version
+
             - name: Get pnpm store directory
               id: pnpm-cache
               shell: bash

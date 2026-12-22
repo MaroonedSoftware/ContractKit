@@ -88,5 +88,5 @@ pnpm test
 Run it at the workspace root, where turbo builds first. Every package must pass before the change is
 done. A filtered `pnpm --filter` run tests against the other packages' existing `dist/`.
 
-The C#, Swift and Python compile checks skip themselves when the toolchain is missing, and Kotlin has
-none, so a clean run on your machine may not have compiled those SDKs. See "Testing" in `AGENTS.md`.
+The C#, Swift, Kotlin and Python compile checks skip themselves when the toolchain is missing, so a
+clean run on your machine may not have compiled those SDKs. See "Testing" in `AGENTS.md`.

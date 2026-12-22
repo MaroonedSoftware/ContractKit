@@ -1,6 +1,6 @@
 {
   "$schema": "https://turborepo.com/schema.json",
-  "globalPassThroughEnv": ["TMPDIR"],
+  "globalPassThroughEnv": ["TMPDIR", "CI", "JAVA_HOME", "GRADLE_USER_HOME"],
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
