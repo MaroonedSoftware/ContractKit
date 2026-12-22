@@ -22,7 +22,7 @@ import {
     computeModelsWithInput,
     computeModelsWithOutput,
 } from '@contractkit/core';
-import type { ContractRootNode, OpRootNode, ContractKitPlugin } from '@contractkit/core';
+import type { CommitHooks, ContractRootNode, OpRootNode, ContractKitPlugin } from '@contractkit/core';
 import { loadConfig, mergeConfig, type PluginEntry } from './config.js';
 import { CacheService, COMPILER_FINGERPRINT_KEY, computeHash } from './cache.js';
 import { loadPlugins, makePluginContext, computePluginFingerprint, pluginOutputsExist } from './plugin.js';
@@ -321,6 +321,7 @@ async function main() {
 
         // ── Generate via plugins ───────────────────────────────────────
         const results: { outPath: string; content: string; ifAbsent?: boolean }[] = [];
+        const commitHooks: CommitHooks[] = [];
 
         for (const { plugin, entry, version } of plugins) {
             if (!plugin.generateTargets) continue;
@@ -347,6 +348,7 @@ async function main() {
                     pluginEmitted.push({ outPath, content, ifAbsent: opts?.ifAbsent });
                 },
                 { diag, pluginName: plugin.name },
+                hooks => commitHooks.push(hooks),
             );
 
             try {
@@ -392,11 +394,15 @@ async function main() {
         // ── Write output files ──────────────────────────────────────
         mkdirSync(resolvedBase, { recursive: true });
 
+        // Containment backstop: a `.ck`-derived template var must never steer a
+        // write outside the project root, no matter which plugin emitted it. Checked
+        // for every file up front, so a refusal leaves the previous output untouched.
+        for (const { outPath } of results) assertWithinRoot(resolvedBase, outPath);
+
+        for (const hooks of commitHooks) hooks.beforeWrite?.();
+
         let writtenCount = 0;
         for (const { outPath, content, ifAbsent } of results) {
-            // Containment backstop: a `.ck`-derived template var must never steer a
-            // write outside the project root, no matter which plugin emitted it.
-            assertWithinRoot(resolvedBase, outPath);
             // Scaffold files are written once and never overwritten thereafter.
             if (ifAbsent && existsSync(outPath)) continue;
             if (existsSync(outPath) && readFileSync(outPath, 'utf-8') === content) continue;
@@ -405,6 +411,8 @@ async function main() {
             console.log(`  ✓  ${outPath}`);
             writtenCount++;
         }
+
+        for (const hooks of commitHooks) hooks.afterWrite?.();
 
         // ── Orphan cleanup ──────────────────────────────────────────
         // Files emitted by a previous run but no longer claimed by any plugin

@@ -103,6 +103,14 @@ export function buildHeaders(headers: object | undefined): Record<string, string
     return out;
 }
 
+export function encodePathParam(value: string | number | boolean): string {
+    const text = String(value);
+    if (text === '.' || text === '..') {
+        throw new Error(`Path parameter cannot be '${text}': it would change which URL is requested`);
+    }
+    return encodeURIComponent(text);
+}
+
 export function parseBigIntHeader(name: string, value: string): bigint {
     if (/^-?\d+n?$/.test(value)) return BigInt(value.replace(/n$/, ''));
     throw new Error(`Response header '${name}' is not a bigint: ${JSON.stringify(value)}`);

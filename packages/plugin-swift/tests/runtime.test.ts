@@ -156,3 +156,10 @@ describe('JSONValue.swift', () => {
         expect(JSON_VALUE).toContain('return String(Int64(number))');
     });
 });
+
+describe('path segments', () => {
+    it('refuses dot segments, which percent-encoding leaves alone', () => {
+        expect(RUNTIME).toContain('guard text != "." && text != ".." else {');
+        expect(RUNTIME).toContain("A path parameter cannot be '\\(text)'");
+    });
+});

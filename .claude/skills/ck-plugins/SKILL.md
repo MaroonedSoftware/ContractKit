@@ -34,6 +34,11 @@ A plugin with its own per-unit incremental manifest (`runIncrementalCodegen` in 
 it on a `*_CODEGEN_VERSION` constant and on each unit's fingerprint. Bump the constant when the output
 shape changes, and hash anything a unit reads from another file into its fingerprint.
 
+`generateTargets` runs before the build's outcome is known, so it must not delete files or save its
+manifest itself: a failed build discards every emit, and would leave a manifest describing content that
+was never written. Pass both to `commitOutputs(ctx, { beforeWrite, afterWrite })`, which the CLI runs
+around its write loop only when the build succeeds.
+
 ## `ctx.emitFile` and `ifAbsent`
 
 `ctx.emitFile(path, content, { ifAbsent: true })` (`EmitFileOptions` in `plugin.ts`) marks

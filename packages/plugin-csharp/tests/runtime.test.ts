@@ -192,3 +192,11 @@ describe('generateSdkCs', () => {
         expect(out).not.toContain('using Acme.Sdk.Clients;');
     });
 });
+
+describe('path segments', () => {
+    it('refuses dot segments, which Uri resolves to another URL', () => {
+        const out = generateRuntimeCs('Acme.Sdk');
+        expect(out).toContain('if (text == "." || text == "..")');
+        expect(out).toContain('throw new ArgumentException(');
+    });
+});

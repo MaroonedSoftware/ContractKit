@@ -146,6 +146,9 @@ const plugin: ContractKitPlugin = {
                 includeComments: parsed.includeComments,
                 areaLabels: parsed.areaLabels,
                 onWarning: w => console.warn(`  ${w.severity === 'warn' ? '⚠' : 'ℹ'}  ${w.path}: ${w.message}`),
+            }).catch((err: Error) => {
+                console.error(`  ✗  ${err.message}`);
+                process.exit(1);
             });
 
             if (result.errors.length > 0) {

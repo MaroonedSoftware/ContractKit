@@ -184,6 +184,19 @@ internal static class Program
         using var http = new SdkHttp(new SdkOptions { BaseUrl = "https://api.example.com" });
         Report("enum-query", string.Join("&", http.Params(new ListTalliesQuery { Rating = Rating.Good }).Select(pair => pair.Key + ":" + pair.Value)));
         Report("enum-query-unknown", Writes(() => http.Params(new ListTalliesQuery { Rating = Rating.Unknown }).ToList()));
+        Report("segments", string.Join(",", new[] { ".", "..", "...", "a/../b" }.Select(text => Segment(http, text))));
+    }
+
+    private static string Segment(SdkHttp http, string text)
+    {
+        try
+        {
+            return http.Segment(text);
+        }
+        catch (ArgumentException)
+        {
+            return "refused";
+        }
     }
 
     // "1" when the call completes, "0" when it raises the JsonException a caller would see.
@@ -304,6 +317,8 @@ describe.skipIf(!hasDotnet)('generated C#', () => {
                     .map(line => line.slice('ck:'.length).trim().split('=', 2) as [string, string]),
             );
             expect(Object.fromEntries(reported)).toEqual({
+                // `.` and `..` survive escaping, and Uri would resolve them to another URL.
+                segments: 'refused,refused,...,a%2F..%2Fb',
                 'date-type': 'Example.Sdk.Runtime.DateOnly',
                 seat: '{"class":"economy","from":"2026-01-02","date":"2026-09-20","time":"09:30:00"}',
                 'seat-round-trips': 'True',

@@ -16,6 +16,7 @@ import {
     buildModelIndex,
     collectTransitiveModelRefs,
     collectTypeRefs,
+    commitOutputs,
     emptyIncrementalManifest,
     hashFingerprint,
     parseIncrementalManifest,
@@ -53,7 +54,7 @@ export interface KotlinSdkPluginConfig {
  * per-file fingerprint, so a plugin upgrade forces full regeneration even when no `.ck` file
  * has changed.
  */
-export const KOTLIN_CODEGEN_VERSION = '3';
+export const KOTLIN_CODEGEN_VERSION = '4';
 
 const CACHE_MANIFEST_FILENAME = 'kotlin-manifest.json';
 const DEFAULT_BASE_DIR = 'kotlin-sdk';
@@ -288,13 +289,14 @@ async function runKotlinCodegen(
         fileExists: relPath => existsSync(resolve(outDir, relPath)),
     });
 
-    deleteStalePaths(outDir, result.deletedPaths);
-
     for (const { relativePath, content, ifAbsent } of result.filesToWrite) {
         ctx.emitFile(resolve(outDir, relativePath), content, ifAbsent ? { ifAbsent: true } : undefined);
     }
 
-    writeManifest(manifestPath, result.manifest);
+    commitOutputs(ctx, {
+        beforeWrite: () => deleteStalePaths(outDir, result.deletedPaths),
+        afterWrite: () => writeManifest(manifestPath, result.manifest),
+    });
 }
 
 /** Every model name an operations file names, transitively, so the client's inputs are covered. */

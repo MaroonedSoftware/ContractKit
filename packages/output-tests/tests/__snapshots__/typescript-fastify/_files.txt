@@ -6,12 +6,14 @@ server/reserved.mcp.ts
 server/routes/billing.router.ts
 server/routes/hyphenated.router.ts
 server/routes/kitchen.router.ts
+server/routes/quoting.router.ts
 server/routes/reserved.router.ts
 server/routes/simple.router.ts
 server/routes/stream.router.ts
 server/schemas/billing.schema.ts
 server/schemas/hyphenated.schema.ts
 server/schemas/kitchen.schema.ts
+server/schemas/quoting.schema.ts
 server/schemas/reserved.schema.ts
 server/schemas/simple.schema.ts
 server/schemas/stream.schema.ts

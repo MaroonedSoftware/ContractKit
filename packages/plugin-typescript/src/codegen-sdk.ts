@@ -272,6 +272,7 @@ export function generateSdk(root: OpRootNode, options: SdkCodegenOptions = {}): 
         if (sdkNeedsHeaders(root, includeInternal)) valueImports.push('buildHeaders');
         if (sdkNeedsReadContentType(root, includeInternal)) valueImports.push('readContentType');
         if (usesParseBigIntHeader(classBody)) valueImports.push('parseBigIntHeader');
+        if (usesEncodePathParam(classBody)) valueImports.push('encodePathParam');
         if (valueImports.length > 0) {
             lines.push(`import { ${valueImports.join(', ')} } from '${rel}';`);
         }
@@ -349,6 +350,10 @@ export function generateSdk(root: OpRootNode, options: SdkCodegenOptions = {}): 
         lines.push('');
         lines.push(...BUILD_HEADERS_DECL);
         lines.push('');
+        if (usesEncodePathParam(classBody)) {
+            lines.push(...ENCODE_PATH_PARAM_DECL);
+            lines.push('');
+        }
         if (usesParseBigIntHeader(classBody)) {
             lines.push(...PARSE_BIGINT_HEADER_DECL);
             lines.push('');
@@ -1005,9 +1010,9 @@ function sdkHeaderEntry(h: OpResponseHeaderNode, where: string): string {
         case 'duration':
             return convert(v => `Duration.fromISO(${v})`);
         case 'date':
-            return convert(v => `DateTime.fromFormat(${v}, '${(h.type.kind === 'scalar' && h.type.format) || 'yyyy-MM-dd'}')`);
+            return convert(v => `DateTime.fromFormat(${v}, '${escapeSingleQuoted((h.type.kind === 'scalar' && h.type.format) || 'yyyy-MM-dd')}')`);
         case 'time':
-            return convert(v => `DateTime.fromFormat(${v}, '${(h.type.kind === 'scalar' && h.type.format) || 'HH:mm:ss'}')`);
+            return convert(v => `DateTime.fromFormat(${v}, '${escapeSingleQuoted((h.type.kind === 'scalar' && h.type.format) || 'HH:mm:ss')}')`);
         case 'number':
         case 'int':
             return `${key}: ${h.optional ? `${raw} === null ? undefined : Number(${raw})` : `Number(${raw})`}`;
@@ -1180,22 +1185,22 @@ function buildUrlExpression(path: string, params: ParamSource | undefined, bindi
         if (!params || params.kind === 'params') {
             const binding = bindings.get(name) ?? toIdentifier(name);
             const type = params?.nodes.find(p => p.name === name)?.type;
-            return `\${encodeURIComponent(${type ? spreadPathValue(type, binding, modelMap) : binding})}`;
+            return `\${encodePathParam(${type ? spreadPathValue(type, binding, modelMap) : binding})}`;
         }
         // Behind one `params` argument: read the model's field, which keeps its declared spelling
         // and so may need bracket access. `String(...)` because that field may be typed something
-        // `encodeURIComponent` does not accept.
+        // `encodePathParam` does not accept.
         const access = /^[a-zA-Z_$][a-zA-Z0-9_$]*$/.test(name) ? `params.${name}` : `params[${JSON.stringify(name)}]`;
         const field = pathParamFields(params, modelMap).find(f => f.name === name);
         const wire = field && wireValueExpr(field.type, access, Boolean(field.optional || field.nullable), modelMap);
-        return `\${encodeURIComponent(String(${wire ?? access}))}`;
+        return `\${encodePathParam(String(${wire ?? access}))}`;
     });
 }
 
 /**
- * An inline path parameter as `encodeURIComponent` takes it.
+ * An inline path parameter as `encodePathParam` takes it.
  *
- * Its TypeScript type is the scalar's, and the global accepts only `string | number | boolean`, so
+ * Its TypeScript type is the scalar's, and that accepts only `string | number | boolean`, so
  * a `datetime`, `duration` or `bigint` argument did not compile. Those go through `String`, whose
  * output the router parses. Everything else is passed as it always was.
  */
@@ -1242,7 +1247,7 @@ const SDK_METHOD_LOCALS = [
     '__contentType',
     '__serialized',
     '__isFormData',
-    'encodeURIComponent',
+    'encodePathParam',
     'String',
     'Number',
     'BigInt',
@@ -1909,6 +1914,23 @@ const BUILD_HEADERS_DECL: readonly string[] = [
 ];
 
 /**
+ * The runtime helper that writes one path parameter into the URL.
+ *
+ * `encodeURIComponent` leaves `.` and `..` alone, and `fetch` resolves them as relative segments, so
+ * deleting the item `..` under `/orgs/acme/items/{id}` sent `DELETE /orgs/acme/`. Percent-encoding
+ * the dots does not help: the URL standard reads `%2e%2e` as `..` too. So they are refused.
+ */
+const ENCODE_PATH_PARAM_DECL: readonly string[] = [
+    'export function encodePathParam(value: string | number | boolean): string {',
+    '    const text = String(value);',
+    "    if (text === '.' || text === '..') {",
+    "        throw new Error(`Path parameter cannot be '${text}': it would change which URL is requested`);",
+    '    }',
+    '    return encodeURIComponent(text);',
+    '}',
+];
+
+/**
  * The runtime helper that reads a `bigint` response header. The client used to call `BigInt()` on
  * the raw value, which is looser than the wire form in one direction and stricter in the other:
  * it took `0x10`, `''` and `' 7'` as `16n`, `0n` and `7n`, and threw an opaque SyntaxError on
@@ -1972,6 +1994,11 @@ function sseRuntimeImports(lines: readonly string[]): { types: string[]; values:
 /** Whether emitted method lines read a `bigint` response header, and so import its helper. */
 function usesParseBigIntHeader(lines: readonly string[]): boolean {
     return lines.some(l => l.includes('parseBigIntHeader('));
+}
+
+/** True if the emitted methods write a path parameter (drives the `encodePathParam` import). */
+function usesEncodePathParam(lines: readonly string[]): boolean {
+    return lines.some(l => l.includes('encodePathParam('));
 }
 
 /** True if any emitted operation has query params (drives the `buildQueryString` import). */
@@ -2291,6 +2318,8 @@ export function generateSdkOptions(): string {
         '',
         ...BUILD_HEADERS_DECL,
         '',
+        ...ENCODE_PATH_PARAM_DECL,
+        '',
         ...PARSE_BIGINT_HEADER_DECL,
         '',
         ...SSE_RUNTIME_DECL,
@@ -2589,6 +2618,7 @@ export function generateAreaClient(input: AreaClientInput): string {
     if (needsHeaders) valueImports.push('buildHeaders');
     if (needsReadContentType) valueImports.push('readContentType');
     if (usesParseBigIntHeader(collectedMethodLines)) valueImports.push('parseBigIntHeader');
+    if (usesEncodePathParam(collectedMethodLines)) valueImports.push('encodePathParam');
     if (valueImports.length > 0) {
         lines.push(`import { ${valueImports.join(', ')} } from '${sdkOptionsRel}';`);
     }

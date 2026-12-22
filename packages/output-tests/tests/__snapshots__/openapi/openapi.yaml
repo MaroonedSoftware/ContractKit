@@ -595,6 +595,58 @@ paths:
                 type: array
                 items:
                   '$ref': '#/components/schemas/Tally'
+  '/reports/{reportId}':
+    get:
+      operationId: getReport
+      description: 'reads from C:\users\new\x, never """ or */'
+      parameters:
+        - name: reportId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 'Successful response'
+          content:
+            'application/json':
+              schema:
+                '$ref': '#/components/schemas/Report'
+          headers:
+            x-month:
+              schema:
+                type: string
+                format: date
+              required: true
+    put:
+      operationId: putReport
+      description: 'one inline body per content type, each validated by its own schema'
+      parameters:
+        - name: reportId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          'application/json':
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+              required: [title]
+          'application/vnd.report+json':
+            schema:
+              type: object
+              properties:
+                pages:
+                  type: integer
+              required: [pages]
+      responses:
+        '204':
+          description: 'No content'
   '/seats/{class}':
     get:
       operationId: getSeat
@@ -1139,6 +1191,22 @@ components:
           format: date-time
       required: [id, entryCode, postedAt]
       description: 'format() on a contract split for readonly and writeonly fields, applied to both of its schemas'
+    Report:
+      type: object
+      properties:
+        id:
+          type: string
+        month:
+          type: string
+          format: date
+        at:
+          type: string
+          format: time
+        timeout:
+          type: string
+          format: duration
+      required: [id, month]
+      description: 'A report stored under C:\users\reports, with a date format holding a quoted literal'
     Seat:
       type: object
       properties:

@@ -741,15 +741,12 @@ function buildHeadersDictLines(headers: OpResponseHeaderNode[], typeName: string
  * Render `text` as indented docstring body lines, neutralizing anything that
  * could terminate the enclosing `"""` docstring early. `op.name` / descriptions
  * come from user `.ck` source and may contain `"""` runs or embedded newlines.
- * Each `"` is escaped to `\"` (inside a Python string `\"` cannot close a `"""`),
- * and a trailing backslash is guarded with a space so it can't escape the delimiter.
+ * Each `"` is escaped to `\"` (inside a Python string `\"` cannot close a `"""`). Backslashes
+ * are doubled first: a docstring is not a raw string, so `C:\users` would otherwise start a `\u`
+ * escape and be a SyntaxError for the whole module, and a trailing one would escape the delimiter.
  */
 function docstringLines(text: string, indent: string): string[] {
-    return text.split('\n').map(line => {
-        let safe = line.replace(/"/g, '\\"');
-        if (/\\$/.test(safe)) safe += ' ';
-        return `${indent}${safe}`;
-    });
+    return text.split('\n').map(line => `${indent}${line.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}`);
 }
 
 /** snake_case → PascalCase. */
@@ -1205,11 +1202,18 @@ def _wire_value(value: Any) -> Any:
 
 
 def _path_text(value: Any) -> str:
-    """A path parameter as text, before percent-encoding: a Decimal in plain digits, not "1E-8"."""
+    """A path parameter as text, before percent-encoding: a Decimal in plain digits, not "1E-8".
+
+    "." and ".." are refused: percent-encoding leaves them alone and httpx resolves them, so the
+    request would go to a different URL than the one the method names.
+    """
     refuse_unknown(value)
     if isinstance(value, Decimal):
         return format(value, "f")
-    return str(value)
+    text = str(value)
+    if text in (".", ".."):
+        raise ValueError(f"Path parameter cannot be {text!r}: it would change which URL is requested")
+    return text
 
 
 def _header_text(value: Any) -> str:

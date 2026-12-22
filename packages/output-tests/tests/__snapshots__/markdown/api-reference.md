@@ -48,6 +48,14 @@
 </details>
 
 <details>
+<summary><strong>Quoting</strong> (2)</summary>
+
+- [Read from C:\users\new\x, never """ or */](#read-from-c-users-new-x-never-or-)
+- [One inline body per content type, each validated by its own schema](#one-inline-body-per-content-type-each-validated-by-its-own-schema)
+
+</details>
+
+<details>
 <summary><strong>Chat</strong> (1)</summary>
 
 - [Stream](#stream)
@@ -99,6 +107,13 @@
 - [Stamp](#stamp)
 - [Stamped](#stamped)
 - [Ledger](#ledger)
+
+</details>
+
+<details>
+<summary><strong>Quoting</strong> (1)</summary>
+
+- [Report](#report)
 
 </details>
 
@@ -856,6 +871,84 @@ Response headers:
 `200 OK` — Returns a list of [Tally](#tally) objects.
 
 
+### Quoting
+
+#### Read from C:\users\new\x, never """ or */
+
+**`GET`** `/reports/{reportId}`
+
+> [!NOTE]
+> SDK method: `getReport`
+
+##### Attributes
+
+<details>
+<summary>Attributes (1)</summary>
+
+| Attribute | Type | Required | Description |
+| --- | --- | --- | --- |
+| `reportId` | `string` | Yes | Path parameter. |
+
+</details>
+
+##### Response
+
+`200 OK` — Returns a [Report](#report) object.
+
+Response headers:
+
+| Header | Type | Description |
+| ------ | ---- | ----------- |
+| `x-month` | `string` *(required)* |  |
+
+
+---
+
+#### One inline body per content type, each validated by its own schema
+
+**`PUT`** `/reports/{reportId}`
+
+> [!NOTE]
+> SDK method: `putReport`
+
+##### Attributes
+
+<details>
+<summary>Attributes (1)</summary>
+
+| Attribute | Type | Required | Description |
+| --- | --- | --- | --- |
+| `reportId` | `string` | Yes | Path parameter. |
+
+</details>
+
+##### Request body (`application/json`)
+
+<details>
+<summary>Attributes (1)</summary>
+
+| Attribute | Type | Required | Description |
+| --- | --- | --- | --- |
+| `title` | `string` | Yes |  |
+
+</details>
+
+##### Request body (`application/vnd.report+json`)
+
+<details>
+<summary>Attributes (1)</summary>
+
+| Attribute | Type | Required | Description |
+| --- | --- | --- | --- |
+| `pages` | `number` | Yes |  |
+
+</details>
+
+##### Response
+
+`204 No Content`
+
+
 ### Chat
 
 #### Stream
@@ -1355,6 +1448,24 @@ Extends [`Stamp`](#stamp)
 | `id` | `string` | Yes | *read-only* |
 | `entryCode` | `string` | Yes | *write-only* |
 | `postedAt` | `string` | Yes |  |
+
+</details>
+
+### Quoting
+
+#### Report
+
+> A report stored under C:\users\reports, with a date format holding a quoted literal
+
+<details>
+<summary>Attributes (4)</summary>
+
+| Attribute | Type | Required | Description |
+| --- | --- | --- | --- |
+| `id` | `string` | Yes |  |
+| `month` | `string` | Yes |  |
+| `at` | `string` | No |  |
+| `timeout` | `string` | No |  |
 
 </details>
 

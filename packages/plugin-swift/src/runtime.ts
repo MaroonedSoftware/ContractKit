@@ -324,9 +324,13 @@ public final class SdkHttp: Sendable {
     // MARK: Building requests
 
     /// One path segment from a value. Percent-encoded, ${'`'}/${'`'} included, so a value cannot add a segment.
+    /// ${'`'}.${'`'} and ${'`'}..${'`'} are refused: encoding leaves them alone, and resolving them would change the URL.
     public func segment<T: Encodable>(_ value: T) throws -> String {
         guard let text = try jsonValue(of: value).scalarText else {
             throw SdkError(message: "A path parameter must be a scalar; got \(T.self)")
+        }
+        guard text != "." && text != ".." else {
+            throw SdkError(message: "A path parameter cannot be '\(text)': it would change which URL is requested")
         }
         return SdkHttp.encode(text)
     }

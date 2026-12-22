@@ -631,6 +631,8 @@ describe('generatePythonClient', () => {
         // `str()` wrote a Decimal of 0.00000001 as "1E-8", which the server's pattern rejects.
         expect(output).toContain('from ._base_client import BaseClient, SdkError, _path_text  # noqa: F401');
         expect(BASE_CLIENT_PY).toContain('def _path_text(value: Any) -> str:');
+        // httpx resolves these, so they would change which URL is requested.
+        expect(BASE_CLIENT_PY).toContain('    if text in (".", ".."):\n        raise ValueError(');
     });
 
     it('interpolates the snake_cased name the signature actually binds', () => {
@@ -1213,8 +1215,15 @@ describe('generatePythonClient', () => {
                 ]),
             ]);
             const output = generatePythonClient(root);
-            // Trailing backslash is neutralized (space appended) so it can't escape the delimiter.
-            expect(output).toContain('        ends with backslash\\ \n');
+            // Doubled, so it is a literal backslash and can't escape the delimiter.
+            expect(output).toContain('        ends with backslash\\\\\n');
+        });
+
+        it('doubles backslashes, so a Windows path is not read as a \\u escape', () => {
+            const root = opRoot([
+                opRoute('/payments', [opOperation('get', { description: 'Reads C:\\users\\x', responses: [opResponse(200, 'Payment')] })]),
+            ]);
+            expect(generatePythonClient(root)).toContain('        Reads C:\\\\users\\\\x\n');
         });
 
         it('keeps each line of a multi-line description indented in the docstring', () => {

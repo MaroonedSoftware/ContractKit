@@ -143,7 +143,7 @@ describe('generateSdk', () => {
             ]);
             const out = generateSdk(root);
             expect(out).toContain('async getUser(id: string): Promise<User>');
-            expect(out).toContain('encodeURIComponent(id)');
+            expect(out).toContain('encodePathParam(id)');
             expect(out).toContain("method: 'GET'");
             expect(out).toContain('return await parseJson<User>(result)');
         });
@@ -159,8 +159,8 @@ describe('generateSdk', () => {
             const out = generateSdk(root);
             // The signature has one argument named `params`, so a bare `petId` refers to nothing.
             expect(out).toContain('async getPet(params: PetRef)');
-            expect(out).toContain('${encodeURIComponent(String(params.petId))}');
-            expect(out).not.toContain('encodeURIComponent(petId)');
+            expect(out).toContain('${encodePathParam(String(params.petId))}');
+            expect(out).not.toContain('encodePathParam(petId)');
         });
 
         it('brackets a hyphenated path param, which is not a property accessor', () => {
@@ -172,7 +172,7 @@ describe('generateSdk', () => {
                 ),
             ]);
             const out = generateSdk(root);
-            expect(out).toContain('${encodeURIComponent(String(params["pet-id"]))}');
+            expect(out).toContain('${encodePathParam(String(params["pet-id"]))}');
             expect(out).not.toContain('{pet-id}');
         });
     });
@@ -1654,7 +1654,7 @@ describe('generateSdk — path params that would not bind', () => {
         const out = generateSdk(opRoot([seatRoute('class')]));
         // `async getSeat(class: string)` is TS1390, and cascades into parse errors for the whole file.
         expect(out).toContain('async getSeat(class_: string): Promise<Seat>');
-        expect(out).toContain('`/seats/${encodeURIComponent(class_)}`');
+        expect(out).toContain('`/seats/${encodePathParam(class_)}`');
     });
 
     it('suffixes a param named like the request-body argument', () => {
@@ -1667,16 +1667,16 @@ describe('generateSdk — path params that would not bind', () => {
         ]);
         const out = generateSdk(root);
         expect(out).toContain('async putNote(body_: string, body: Note): Promise<Note>');
-        expect(out).toContain('`/notes/${encodeURIComponent(body_)}`');
+        expect(out).toContain('`/notes/${encodePathParam(body_)}`');
         expect(out).toContain('body: JSON.stringify(body, bigIntReplacer)');
     });
 
-    it.each(['query', 'customHeaders', 'result', 'qs', 'encodeURIComponent'])(
+    it.each(['query', 'customHeaders', 'result', 'qs', 'encodePathParam'])(
         'suffixes a param named `%s`, which the method already binds or calls',
         name => {
             const out = generateSdk(opRoot([seatRoute(name, { query: [opParam('page', scalarType('int'), { optional: true })] })]));
             expect(out).toContain(`async getSeat(${name}_: string`);
-            expect(out).toContain(`encodeURIComponent(${name}_)`);
+            expect(out).toContain(`encodePathParam(${name}_)`);
         },
     );
 
@@ -2653,7 +2653,7 @@ describe('generateSdk — path parameter names that are not identifiers', () => 
         const out = generateSdk(root);
         // `async getInvoice(invoice-id: string)` did not parse, and the URL kept the literal braces.
         expect(out).toContain('async getInvoice(invoiceId: string)');
-        expect(out).toContain('${encodeURIComponent(invoiceId)}');
+        expect(out).toContain('${encodePathParam(invoiceId)}');
         expect(out).not.toContain('{invoice-id}');
     });
 });
@@ -2872,8 +2872,8 @@ operation ${path}: {
 
     it('formats an inline date or time path param, honouring a custom format', () => {
         const out = sdkFor(pathOp('/reports/{day}/{at}', '{\n        day: date\n        at: time("HH:mm")\n    }'));
-        // `encodeURIComponent(day)` with a DateTime did not compile, and at run time sent toISO().
-        expect(out).toContain("`/reports/${encodeURIComponent(day.toFormat('yyyy-MM-dd'))}/${encodeURIComponent(at.toFormat('HH:mm'))}`");
+        // `encodePathParam(day)` with a DateTime did not compile, and at run time sent toISO().
+        expect(out).toContain("`/reports/${encodePathParam(day.toFormat('yyyy-MM-dd'))}/${encodePathParam(at.toFormat('HH:mm'))}`");
     });
 
     it('formats with exactly the format string the router parses a path param with', () => {
@@ -2885,14 +2885,14 @@ operation ${path}: {
         expect(formats(sdkFor(source), /toFormat\('([^']+)'\)/g)).toEqual(parsed);
     });
 
-    it('passes a datetime, duration or bigint through String, which encodeURIComponent requires', () => {
+    it('passes a datetime, duration or bigint through String, which encodePathParam requires', () => {
         const out = sdkFor(pathOp('/runs/{at}/{ttl}/{seq}', '{\n        at: datetime\n        ttl: duration\n        seq: bigint\n    }'));
-        expect(out).toContain('`/runs/${encodeURIComponent(String(at))}/${encodeURIComponent(String(ttl))}/${encodeURIComponent(String(seq))}`');
+        expect(out).toContain('`/runs/${encodePathParam(String(at))}/${encodePathParam(String(ttl))}/${encodePathParam(String(seq))}`');
     });
 
     it('leaves a string or numeric path param as it was', () => {
         const out = sdkFor(pathOp('/users/{id}/{page}', '{\n        id: uuid\n        page: int\n    }'));
-        expect(out).toContain('`/users/${encodeURIComponent(id)}/${encodeURIComponent(page)}`');
+        expect(out).toContain('`/users/${encodePathParam(id)}/${encodePathParam(page)}`');
     });
 
     it("formats a params model's date field, read under its declared name", () => {
@@ -2902,9 +2902,7 @@ operation ${path}: {
 }
 `;
         const out = sdkFor(pathOp('/reports/{region}/{day}', 'ReportKey', models));
-        expect(out).toContain(
-            "`/reports/${encodeURIComponent(String(params.region))}/${encodeURIComponent(String(params.day.toFormat('yyyyMMdd')))}`",
-        );
+        expect(out).toContain("`/reports/${encodePathParam(String(params.region))}/${encodePathParam(String(params.day.toFormat('yyyyMMdd')))}`");
     });
 });
 

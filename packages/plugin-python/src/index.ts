@@ -10,6 +10,7 @@ import type {
     IncrementalUnit,
 } from '@contractkit/core';
 import {
+    commitOutputs,
     runIncrementalCodegen,
     parseIncrementalManifest,
     emptyIncrementalManifest,
@@ -49,7 +50,7 @@ export interface PythonSdkPluginConfig {
  * `codegenVersion`, so a plugin upgrade forces full regeneration even when no
  * `.ck` files have changed.
  */
-export const PYTHON_CODEGEN_VERSION = '7';
+export const PYTHON_CODEGEN_VERSION = '8';
 
 /** Filename for the persisted Python manifest under the CLI cache directory. */
 const CACHE_MANIFEST_FILENAME = 'python-manifest.json';
@@ -281,13 +282,14 @@ async function runPythonCodegen(
         fileExists: relPath => existsSync(resolve(outDir, relPath)),
     });
 
-    deleteStalePaths(outDir, result.deletedPaths);
-
     for (const { relativePath, content } of result.filesToWrite) {
         ctx.emitFile(resolve(outDir, relativePath), content);
     }
 
-    writeManifest(manifestPath, result.manifest);
+    commitOutputs(ctx, {
+        beforeWrite: () => deleteStalePaths(outDir, result.deletedPaths),
+        afterWrite: () => writeManifest(manifestPath, result.manifest),
+    });
     // Suppress unused import warning — `relative` is reserved for future use.
     void relative;
 }

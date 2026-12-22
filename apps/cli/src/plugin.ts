@@ -4,7 +4,7 @@ import { createRequire } from 'node:module';
 import { computeHash } from './cache.js';
 import { readNearestPackageVersion } from './compiler-fingerprint.js';
 import type { PluginEntry, ResolvedConfig } from './config.js';
-import type { ContractKitPlugin, PluginContext, EmitFileOptions, DiagnosticCollector } from '@contractkit/core';
+import type { CommitHooks, ContractKitPlugin, PluginContext, EmitFileOptions, DiagnosticCollector } from '@contractkit/core';
 import type { FileHashMap } from './cache.js';
 
 export type { ContractKitPlugin };
@@ -58,6 +58,8 @@ export function makePluginContext(
     /** Where `ctx.warn` reports to. The collector and the name always travel together, so they
      *  are one argument: a warning with no plugin name in it is not much use in a build log. */
     warnTo?: { diag: DiagnosticCollector; pluginName: string },
+    /** Collects the hooks a plugin defers until the build succeeds. Omit outside `generateTargets`. */
+    onCommit?: (hooks: CommitHooks) => void,
 ): PluginContext {
     return {
         rootDir: config.rootDir,
@@ -72,6 +74,7 @@ export function makePluginContext(
         warn: warnTo
             ? (message, file, line) => warnTo.diag.warn(file ?? '', line ?? 0, `[plugin:${warnTo.pluginName}] ${message}`)
             : undefined,
+        onCommit,
     };
 }
 

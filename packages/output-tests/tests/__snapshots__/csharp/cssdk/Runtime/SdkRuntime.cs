@@ -299,7 +299,17 @@ public sealed class SdkHttp : IDisposable
     public string Path(params string[] segments) => segments.Length == 0 ? string.Empty : "/" + string.Join("/", segments);
 
     /// <summary>The escaped text form of a single value, for use as a path segment.</summary>
-    public string Segment<T>(T value) => Uri.EscapeDataString(ScalarText(JsonSerializer.SerializeToElement(value, Json)) ?? string.Empty);
+    /// <exception cref="ArgumentException">For <c>.</c> and <c>..</c>, which escaping leaves alone and <see cref="Uri"/> resolves to a different URL.</exception>
+    public string Segment<T>(T value)
+    {
+        var text = ScalarText(JsonSerializer.SerializeToElement(value, Json)) ?? string.Empty;
+        if (text == "." || text == "..")
+        {
+            throw new ArgumentException($"Path parameter cannot be '{text}': it would change which URL is requested", nameof(value));
+        }
+
+        return Uri.EscapeDataString(text);
+    }
 
     /// <summary>
     /// Every property of <paramref name="value"/> as a key and value pair. A list property repeats

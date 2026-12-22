@@ -262,6 +262,12 @@ declare module '#src/services/seat.service.js' {
         [key: string]: any;
     }
 }
+declare module '#src/services/report.service.js' {
+    export class ReportService {
+        [method: string]: any;
+    }
+}
+
 declare module '#src/services/kitchen.service.js' {
     export class KitchenService {
         [key: string]: any;

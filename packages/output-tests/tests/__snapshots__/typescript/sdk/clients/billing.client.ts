@@ -1,5 +1,5 @@
 import type { SdkFetch } from '../sdk-options.js';
-import { bigIntReplacer, parseJsonWithBigInt as parseJson, buildQueryString, buildHeaders } from '../sdk-options.js';
+import { bigIntReplacer, parseJsonWithBigInt as parseJson, buildQueryString, buildHeaders, encodePathParam } from '../sdk-options.js';
 import type { AdminCredentialInput, Credential, Payment, PaymentFilter, PaymentInput, PaymentRef, PaymentScope, SavedSearch, ScopedFilterWireInput, Session, SessionInput, SnakeFilter, SnakeFilterWireInput, SnakeHeadersWireInput, TenantHeaders, UpdatePaymentForm } from '../types/billing.types.js';
 import { revivePayment, reviveSavedSearch, reviveSnakeFilter, serializePayment, serializeSnakeFilter } from '../types/billing.types.js';
 import { DateTime } from 'luxon';
@@ -66,13 +66,13 @@ export class BillingClient {
 
     /** @description fetch one payment */
     async getPayment(paymentId: string): Promise<Payment> {
-        const result = await this.fetch(`/payments/${encodeURIComponent(paymentId)}`, { method: 'GET' });
+        const result = await this.fetch(`/payments/${encodePathParam(paymentId)}`, { method: 'GET' });
         return revivePayment(await parseJson<Payment>(result));
     }
 
     /** @description update a payment with form data */
     async updatePaymentWithForm(paymentId: string, body: UpdatePaymentForm): Promise<void> {
-        await this.fetch(`/payments/${encodeURIComponent(paymentId)}`, {
+        await this.fetch(`/payments/${encodePathParam(paymentId)}`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
             body: new URLSearchParams(body as unknown as Record<string, string>).toString(),
@@ -81,12 +81,12 @@ export class BillingClient {
 
     /** @description delete a payment — declares only a documented error status */
     async deletePayment(paymentId: string): Promise<void> {
-        await this.fetch(`/payments/${encodeURIComponent(paymentId)}`, { method: 'DELETE' });
+        await this.fetch(`/payments/${encodePathParam(paymentId)}`, { method: 'DELETE' });
     }
 
     /** @description upload a receipt image */
     async uploadReceipt(paymentId: string, body: FormData): Promise<Payment> {
-        const result = await this.fetch(`/payments/${encodeURIComponent(paymentId)}/receipt`, {
+        const result = await this.fetch(`/payments/${encodePathParam(paymentId)}/receipt`, {
             method: 'POST',
             body: body,
         });
@@ -98,7 +98,7 @@ export class BillingClient {
      * @deprecated
      */
     async getRefund(params: PaymentRef): Promise<Payment> {
-        const result = await this.fetch(`/refunds/${encodeURIComponent(String(params.paymentId))}`, { method: 'GET' });
+        const result = await this.fetch(`/refunds/${encodePathParam(String(params.paymentId))}`, { method: 'GET' });
         return revivePayment(await parseJson<Payment>(result));
     }
 

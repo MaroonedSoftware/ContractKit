@@ -4,6 +4,7 @@ package com.example.sdk
 import com.example.sdk.clients.BillingClient
 import com.example.sdk.clients.HyphenatedClient
 import com.example.sdk.clients.KitchenClient
+import com.example.sdk.clients.QuotingClient
 import com.example.sdk.clients.ReservedClient
 import com.example.sdk.clients.SimpleClient
 import com.example.sdk.clients.StreamClient
@@ -21,6 +22,7 @@ class KitchenSink(config: SdkConfig) : AutoCloseable {
     val billing: BillingClient = BillingClient(http)
     val hyphenated: HyphenatedClient = HyphenatedClient(http)
     val kitchen: KitchenClient = KitchenClient(http)
+    val quoting: QuotingClient = QuotingClient(http)
     val reserved: ReservedClient = ReservedClient(http)
     val simple: SimpleClient = SimpleClient(http)
     val stream: StreamClient = StreamClient(http)

@@ -110,13 +110,23 @@ class SdkResponse(val response: HttpResponse, val bytes: ByteArray) {
  * a line of per-type code in the generator.
  */
 class RequestScope(val json: Json, val builder: HttpRequestBuilder) {
-    /** Append path segments to the base URL. Ktor percent-encodes each one. */
+    /**
+     * Append path segments to the base URL. Ktor percent-encodes each one, \`/\` included: without
+     * \`encodeSlash\` it splits on it, and a value could add segments of its own.
+     */
     fun path(vararg segments: String) {
-        builder.url { appendPathSegments(segments.toList()) }
+        builder.url { appendPathSegments(segments.toList(), encodeSlash = true) }
     }
 
-    /** The text form of a single value, for a path segment. */
-    inline fun <reified T> segment(value: T): String = scalarText(json.encodeToJsonElement(value)) ?: ""
+    /**
+     * The text form of a single value, for a path segment. \`.\` and \`..\` are refused: encoding leaves
+     * them alone, and an engine or server that resolves them would act on a different URL.
+     */
+    inline fun <reified T> segment(value: T): String {
+        val text = scalarText(json.encodeToJsonElement(value)) ?: ""
+        require(text != "." && text != "..") { "Path parameter cannot be '$text': it would change which URL is requested" }
+        return text
+    }
 
     /** Add every property of [value] as a query parameter. A list property repeats its key. */
     inline fun <reified T> params(value: T) {

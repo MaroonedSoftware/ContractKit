@@ -15,6 +15,7 @@ import type {
     SecurityNode,
 } from '@contractkit/core';
 import {
+    commitOutputs,
     runIncrementalCodegen,
     parseIncrementalManifest,
     emptyIncrementalManifest,
@@ -238,7 +239,7 @@ export interface TypescriptPluginConfig {
 // ─── Caching constants ─────────────────────────────────────────────────────
 
 /** Bumped when the codegen output shape changes in a way that should bust every per-file fingerprint. */
-export const TYPESCRIPT_CODEGEN_VERSION = '21';
+export const TYPESCRIPT_CODEGEN_VERSION = '22';
 
 // The taint set is `DEFAULT_REVIVABLE_SCALARS` rather than decimal alone, which is what makes a
 // temporal field a real Luxon object in an SDK client rather than a string wearing a `DateTime`
@@ -356,8 +357,6 @@ async function runTypescriptCodegen(
         fileExists: existsSync,
     });
 
-    deleteStalePaths(result.deletedPaths);
-
     const unresolved = new Set<string>();
     for (const { relativePath, content, ifAbsent } of result.filesToWrite) {
         for (const [, key] of relativePath.matchAll(TEMPLATE_VAR_RE_G)) unresolved.add(`${key}::${relativePath}`);
@@ -376,7 +375,10 @@ async function runTypescriptCodegen(
         );
     }
 
-    writeManifest(manifestPath, result.manifest);
+    commitOutputs(ctx, {
+        beforeWrite: () => deleteStalePaths(result.deletedPaths),
+        afterWrite: () => writeManifest(manifestPath, result.manifest),
+    });
 }
 
 // ─── Cross-file dependency analysis ────────────────────────────────────────

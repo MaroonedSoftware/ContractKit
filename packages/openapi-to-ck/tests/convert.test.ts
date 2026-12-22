@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { parseCk, DiagnosticCollector } from '@contractkit/core';
-import { readFileSync } from 'node:fs';
-import { resolve, dirname } from 'node:path';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { convertOpenApiToCk } from '../src/convert.js';
 
@@ -20,6 +21,35 @@ describe('convertOpenApiToCk', () => {
         it('leaves title unset when the spec has none', async () => {
             expect((await convertOpenApiToCk({ input: spec({ version: '1' }) })).title).toBeUndefined();
             expect((await convertOpenApiToCk({ input: spec({ title: '', version: '1' }) })).title).toBeUndefined();
+        });
+    });
+
+    describe('input that is not a spec', () => {
+        it('throws when the file does not exist', async () => {
+            await expect(convertOpenApiToCk({ input: resolve(fixturesDir, 'no-such-spec.yaml') })).rejects.toThrow(
+                /Failed to read OpenAPI spec: ENOENT/,
+            );
+        });
+
+        it('throws, naming the file, when it is malformed', async () => {
+            const path = join(mkdtempSync(join(tmpdir(), 'ck-import-')), 'bad.yaml');
+            writeFileSync(path, 'info: {title: x\npaths: [');
+            await expect(convertOpenApiToCk({ input: path })).rejects.toThrow(`Failed to parse ${path}`);
+        });
+
+        it('throws when the document is not an object', async () => {
+            const path = join(mkdtempSync(join(tmpdir(), 'ck-import-')), 'list.json');
+            writeFileSync(path, '[1]');
+            await expect(convertOpenApiToCk({ input: path })).rejects.toThrow(/expected a JSON or YAML object/);
+        });
+
+        it('still accepts JSON and YAML text', async () => {
+            for (const input of [
+                '{"openapi":"3.1.0","info":{"title":"T","version":"1"},"paths":{}}',
+                'openapi: 3.1.0\ninfo:\n  title: T\n  version: "1"\npaths: {}\n',
+            ]) {
+                expect((await convertOpenApiToCk({ input })).title).toBe('T');
+            }
         });
     });
 

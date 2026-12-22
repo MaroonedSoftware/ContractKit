@@ -140,6 +140,32 @@ describe.skipIf(!canRunSdk)('generated Python, with Pydantic installed', () => {
         expect(report.path).toBe('0.00000001');
     });
 
+    it('refuses a path parameter that httpx would resolve to another URL', () => {
+        const script = [
+            'import asyncio, json',
+            'import httpx',
+            'from pysdk._client_quoting import QuotingClient',
+            'seen = []',
+            'def handler(request):',
+            '    seen.append(request.url.raw_path.decode())',
+            '    return httpx.Response(204)',
+            'async def calls():',
+            '    client = QuotingClient("http://test")',
+            '    client._http = httpx.AsyncClient(transport=httpx.MockTransport(handler))',
+            '    refused = []',
+            '    for value in [".", "..", "...", "a/../b"]:',
+            '        try:',
+            '            await client.put_report(value, {"title": "t"})',
+            '        except ValueError:',
+            '            refused.append(value)',
+            '    return refused',
+            'print(json.dumps({"refused": asyncio.run(calls()), "seen": seen}))',
+        ].join('\n');
+        const result = spawnSync(sdkPython, ['-c', script], { cwd: dir, encoding: 'utf-8' });
+        expect(result.stderr).toBe('');
+        expect(JSON.parse(result.stdout)).toEqual({ refused: ['.', '..'], seen: ['/reports/...', '/reports/a%2F..%2Fb'] });
+    });
+
     it('reads an enum value it does not know as UNKNOWN, and refuses to send UNKNOWN', () => {
         // A Literal failed the whole response on a member the service added later. Known values
         // still read as their strings, a string beside an enum in a union still goes to the

@@ -63,8 +63,11 @@ docs/api-reference/models/kitchen/stamped.mdx
 docs/api-reference/models/kitchen/tally.mdx
 docs/api-reference/models/kitchen/token.mdx
 docs/api-reference/models/note.mdx
+docs/api-reference/models/quoting/report.mdx
 docs/api-reference/models/seat-ref.mdx
 docs/api-reference/models/seat.mdx
+docs/api-reference/quoting/get-report.mdx
+docs/api-reference/quoting/put-report.mdx
 docs/docs.json
 docs/index.mdx
 docs/openapi.yaml

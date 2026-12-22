@@ -894,24 +894,24 @@ function renderScalar(s: ScalarTypeNode): string {
             // stable. Modelling this on `_ZodInterval` — which does transform — would break that.
             const checks: string[] = [];
             if (s.scale !== undefined) checks.push(`v.decimalPlaces() <= ${s.scale}`);
-            if (s.min !== undefined) checks.push(`v.gte('${escapeString(String(s.min))}')`);
-            if (s.max !== undefined) checks.push(`v.lte('${escapeString(String(s.max))}')`);
+            if (s.min !== undefined) checks.push(`v.gte('${escapeSingleQuoted(String(s.min))}')`);
+            if (s.max !== undefined) checks.push(`v.lte('${escapeSingleQuoted(String(s.max))}')`);
             if (checks.length === 0) return '_ZodDecimal';
             const messageParts: string[] = [];
             if (s.scale !== undefined) messageParts.push(`at most ${s.scale} decimal place${s.scale === 1 ? '' : 's'}`);
             if (s.min !== undefined) messageParts.push(`at least ${s.min}`);
             if (s.max !== undefined) messageParts.push(`at most ${s.max}`);
-            return `_ZodDecimal.refine((v) => ${checks.join(' && ')}, { message: 'Must be ${escapeString(messageParts.join(', '))}' })`;
+            return `_ZodDecimal.refine((v) => ${checks.join(' && ')}, { message: 'Must be ${escapeSingleQuoted(messageParts.join(', '))}' })`;
         }
         case 'boolean':
             return `z.preprocess((v) => v === 'true' ? true : v === 'false' ? false : v, z.boolean())`;
         case 'date': {
             const fmt = s.format ?? 'yyyy-MM-dd';
-            return `z.preprocess((val) => typeof val === 'string' ? DateTime.fromFormat(val, '${escapeString(fmt)}') : val, z.custom<DateTime>((val) => val instanceof DateTime && val.isValid, { message: 'Must be a date in format ${escapeString(fmt)}' }))`;
+            return `z.preprocess((val) => typeof val === 'string' ? DateTime.fromFormat(val, '${escapeSingleQuoted(fmt)}') : val, z.custom<DateTime>((val) => val instanceof DateTime && val.isValid, { message: 'Must be a date in format ${escapeSingleQuoted(fmt)}' }))`;
         }
         case 'time': {
             const fmt = s.format ?? 'HH:mm:ss';
-            return `z.preprocess((val) => typeof val === 'string' ? DateTime.fromFormat(val, '${escapeString(fmt)}') : val, z.custom<DateTime>((val) => val instanceof DateTime && val.isValid, { message: 'Must be a time in format ${escapeString(fmt)}' }))`;
+            return `z.preprocess((val) => typeof val === 'string' ? DateTime.fromFormat(val, '${escapeSingleQuoted(fmt)}') : val, z.custom<DateTime>((val) => val instanceof DateTime && val.isValid, { message: 'Must be a time in format ${escapeSingleQuoted(fmt)}' }))`;
         }
         case 'datetime':
             return '_ZodDatetime';
@@ -919,14 +919,14 @@ function renderScalar(s: ScalarTypeNode): string {
             return '_ZodInterval';
         case 'duration': {
             const validParts = [`val instanceof Duration && val.isValid`];
-            if (s.min !== undefined) validParts.push(`val.toMillis() >= Duration.fromISO('${s.min}').toMillis()`);
-            if (s.max !== undefined) validParts.push(`val.toMillis() <= Duration.fromISO('${s.max}').toMillis()`);
+            if (s.min !== undefined) validParts.push(`val.toMillis() >= Duration.fromISO('${escapeSingleQuoted(String(s.min))}').toMillis()`);
+            if (s.max !== undefined) validParts.push(`val.toMillis() <= Duration.fromISO('${escapeSingleQuoted(String(s.max))}').toMillis()`);
             const validation = validParts.join(' && ');
             let message = 'Must be an ISO 8601 duration';
             if (s.min !== undefined && s.max !== undefined) message += ` between ${s.min} and ${s.max}`;
             else if (s.min !== undefined) message += ` of at least ${s.min}`;
             else if (s.max !== undefined) message += ` of at most ${s.max}`;
-            return `z.preprocess((val) => typeof val === 'string' ? Duration.fromISO(val) : val, z.custom<Duration>((val) => ${validation}, { message: '${message}' }))`;
+            return `z.preprocess((val) => typeof val === 'string' ? Duration.fromISO(val) : val, z.custom<Duration>((val) => ${validation}, { message: '${escapeSingleQuoted(message)}' }))`;
         }
         case 'email':
             return 'z.email()';
@@ -1493,6 +1493,7 @@ function quoteKey(name: string): string {
 
 // ─── String escaping ──────────────────────────────────────────────────────
 
+/** Escape for a double-quoted literal. One in single quotes takes `escapeSingleQuoted` instead. */
 function escapeString(s: string): string {
     return s.replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\n/g, '\\n').replace(/\r/g, '\\r');
 }

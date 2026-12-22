@@ -22,6 +22,7 @@ public sealed class KitchenSink : IDisposable
         Billing = new BillingClient(Http);
         Hyphenated = new HyphenatedClient(Http);
         Kitchen = new KitchenClient(Http);
+        Quoting = new QuotingClient(Http);
         Reserved = new ReservedClient(Http);
         Simple = new SimpleClient(Http);
         Stream = new StreamClient(Http);
@@ -34,6 +35,8 @@ public sealed class KitchenSink : IDisposable
     public HyphenatedClient Hyphenated { get; }
 
     public KitchenClient Kitchen { get; }
+
+    public QuotingClient Quoting { get; }
 
     public ReservedClient Reserved { get; }
 

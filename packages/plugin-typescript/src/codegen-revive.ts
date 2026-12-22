@@ -1,4 +1,5 @@
 import { DECIMAL_PATTERN, type ContractTypeNode, type FieldNode, type ModelNode, type ScalarTypeNode } from '@contractkit/core';
+import { escapeSingleQuoted } from './ts-render.js';
 import { flattenFormatChain } from './codegen-wire-input.js';
 import { SDK_DECIMAL_NAME } from './decimal-runtime.js';
 
@@ -203,9 +204,9 @@ function scalarCoercion(type: ScalarTypeNode, slot: string, path: string, opts: 
         case 'duration':
             return [`${slot} = __dur(${slot}, '${path}');`];
         case 'date':
-            return [`${slot} = __dtf(${slot}, '${path}', '${type.format ?? 'yyyy-MM-dd'}');`];
+            return [`${slot} = __dtf(${slot}, '${path}', '${escapeSingleQuoted(type.format ?? 'yyyy-MM-dd')}');`];
         case 'time':
-            return [`${slot} = __dtf(${slot}, '${path}', '${type.format ?? 'HH:mm:ss'}');`];
+            return [`${slot} = __dtf(${slot}, '${path}', '${escapeSingleQuoted(type.format ?? 'HH:mm:ss')}');`];
         default:
             return [];
     }

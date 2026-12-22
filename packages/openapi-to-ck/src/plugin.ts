@@ -81,6 +81,9 @@ const plugin: ContractKitPlugin = {
                     const prefix = w.severity === 'warn' ? '⚠' : 'ℹ';
                     console.warn(`  ${prefix}  ${w.path}: ${w.message}`);
                 },
+            }).catch((err: Error) => {
+                console.error(`  ✗  ${err.message}`);
+                process.exit(1);
             });
 
             const outputDir = resolve(parsed.output);
