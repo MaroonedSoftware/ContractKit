@@ -5,4 +5,8 @@ allowBuilds:
   '@swc/core': true
   '@vscode/vsce-sign': true
   esbuild: true
-  keytar: true
+
+overrides:
+  # vsce 4.1.1 is the latest and still asks for minimatch 10, which has no patched release.
+  # Drop this once vsce moves to 11.
+  "@vscode/vsce>minimatch": ^11.0.21
