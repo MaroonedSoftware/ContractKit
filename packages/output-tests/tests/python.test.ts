@@ -22,11 +22,15 @@ const hasPython3 = spawnSync('python3', ['--version']).status === 0;
 
 /**
  * An interpreter that can type-check and import the SDK: Python 3.11 or later (the SDK uses
- * `typing.NotRequired`) with mypy, pydantic and httpx installed. CI has none of them, so the checks
- * that need one are skipped there. Point `CK_TEST_PYTHON` at a virtualenv's `python` to run them.
+ * `typing.NotRequired`) with the packages in `requirements.txt`. The checks that need one are skipped
+ * without it, except in CI, which installs it. Point `CK_TEST_PYTHON` at a virtualenv's `python` to
+ * run them.
  */
 const sdkPython = process.env.CK_TEST_PYTHON ?? 'python3';
 const canRunSdk = spawnSync(sdkPython, ['-c', 'import sys, mypy, pydantic, httpx; sys.exit(sys.version_info < (3, 11))']).status === 0;
+if (!canRunSdk && process.env.CI) {
+    throw new Error(`${sdkPython} is not Python 3.11+ with requirements.txt installed, so CI would skip the Python SDK checks.`);
+}
 
 const { files } = await buildOnce();
 

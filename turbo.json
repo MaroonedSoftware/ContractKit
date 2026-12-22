@@ -19,10 +19,12 @@
       "persistent": true
     },
     "test": {
-      "dependsOn": ["^test", "build"]
+      "dependsOn": ["^test", "build"],
+      "env": ["CK_TEST_PYTHON"]
     },
     "test:ci": {
-      "dependsOn": ["^test:ci"]
+      "dependsOn": ["^test:ci"],
+      "env": ["CK_TEST_PYTHON"]
     },
     "start": {
       "dependsOn": ["build"],
