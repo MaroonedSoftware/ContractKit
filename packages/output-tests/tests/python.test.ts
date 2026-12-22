@@ -166,6 +166,28 @@ describe.skipIf(!canRunSdk)('generated Python, with Pydantic installed', () => {
         expect(JSON.parse(result.stdout)).toEqual({ refused: ['.', '..'], seen: ['/reports/...', '/reports/a%2F..%2Fb'] });
     });
 
+    it('closes the HTTP client of every area with the SDK', () => {
+        const script = [
+            'import asyncio, json',
+            'from pysdk import Sdk',
+            'from pysdk._base_client import BaseClient',
+            'def clients(sdk):',
+            '    return [sdk, *(value for value in vars(sdk).values() if isinstance(value, BaseClient))]',
+            'async def calls():',
+            '    async with Sdk("http://test") as managed:',
+            '        before = [c._http.is_closed for c in clients(managed)]',
+            '    manual = Sdk("http://test")',
+            '    await manual.aclose()',
+            '    return len(before), any(before), all(c._http.is_closed for sdk in (managed, manual) for c in clients(sdk))',
+            'print(json.dumps(asyncio.run(calls())))',
+        ].join('\n');
+        const result = spawnSync(sdkPython, ['-c', script], { cwd: dir, encoding: 'utf-8' });
+        expect(result.stderr).toBe('');
+        const [count, closedBefore, closedAfter] = JSON.parse(result.stdout) as [number, boolean, boolean];
+        expect(count).toBeGreaterThan(2);
+        expect([closedBefore, closedAfter]).toEqual([false, true]);
+    });
+
     it('reads an enum value it does not know as UNKNOWN, and refuses to send UNKNOWN', () => {
         // A Literal failed the whole response on a member the service added later. Known values
         // still read as their strings, a string beside an enum in a union still goes to the

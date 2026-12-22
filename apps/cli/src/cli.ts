@@ -29,6 +29,7 @@ import { loadPlugins, makePluginContext, computePluginFingerprint, pluginOutputs
 import { computeCompilerFingerprintFromImportMeta } from './compiler-fingerprint.js';
 import { resolvePluginExtensions } from './resolve-plugin-extensions.js';
 import { assertWithinRoot, isOutsideRoot } from './path-utils.js';
+import { serializeBuilds } from './watch.js';
 import type { FileHashMap } from './cache.js';
 
 // ─── Arg parsing ───────────────────────────────────────────────────────────
@@ -153,6 +154,16 @@ async function formatWithPrettier(results: { outPath: string; content: string }[
 
 // ─── Main ─────────────────────────────────────────────────────────────────
 
+/** `loadConfig`, reporting a broken config as the user's mistake it is rather than with a stack trace. */
+function loadConfigOrExit(configPath?: string): ReturnType<typeof loadConfig> {
+    try {
+        return loadConfig(configPath);
+    } catch (err) {
+        console.error(`  ✗  ${(err as Error).message}`);
+        process.exit(1);
+    }
+}
+
 async function main() {
     const cliArgs = parseArgs(process.argv);
 
@@ -171,7 +182,7 @@ async function main() {
                 console.log(matched.command.usage);
                 process.exit(0);
             }
-            const { config: fileConfig, configDir } = loadConfig(cliArgs.config);
+            const { config: fileConfig, configDir } = loadConfigOrExit(cliArgs.config);
             const resolved = mergeConfig(fileConfig, { watch: false, force: false }, configDir);
             await matched.command.run(subArgs, { rootDir: resolved.rootDir, configDir });
             process.exit(0);
@@ -180,7 +191,7 @@ async function main() {
         process.exit(1);
     }
 
-    const { config: fileConfig, configDir } = loadConfig(cliArgs.config);
+    const { config: fileConfig, configDir } = loadConfigOrExit(cliArgs.config);
     const config = mergeConfig(fileConfig, cliArgs, configDir);
     const plugins = await loadPlugins(config.plugins, config.configDir);
 
@@ -463,21 +474,26 @@ async function main() {
         console.log(`\nCompiled ${results.length} file(s) (${writtenCount} written, ${results.length - writtenCount} unchanged${orphanedNote}).`);
     };
 
-    await run();
+    if (!config.watch) {
+        await run();
+    } else {
+        const build = serializeBuilds(run, err => console.error('Unexpected error:', err));
+        await build();
 
-    if (config.watch) {
         const { watch } = await import('node:fs');
         const watchFiles = await resolveFiles(config.patterns, config.rootDir);
         const allDirs = new Set(watchFiles.map(f => dirname(f)));
         console.log('\nWatching for changes...');
         for (const dir of allDirs) {
-            watch(dir, { recursive: false }, async (event, filename) => {
+            const watcher = watch(dir, { recursive: false }, (_event, filename) => {
                 if (!filename) return;
                 const full = join(dir, filename);
                 if (!full.endsWith('.ck')) return;
                 console.log(`\nChange detected: ${filename}`);
-                await run();
+                void build();
             });
+            // Such as the directory being deleted. Unhandled, it would end the process.
+            watcher.on('error', err => console.warn(`  ⚠  stopped watching ${dir}: ${(err as Error).message}`));
         }
     }
 }

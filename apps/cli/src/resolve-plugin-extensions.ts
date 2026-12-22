@@ -196,7 +196,13 @@ async function resolveUrls(
                 diag.warn(file, line, `plugins.${pluginName}: file not found: ${relPath}`);
                 return value;
             }
-            return readFileSync(absPath, 'utf-8');
+            try {
+                return readFileSync(absPath, 'utf-8');
+            } catch (err) {
+                // A directory, or a file this user cannot read
+                diag.warn(file, line, `plugins.${pluginName}: could not read ${relPath}: ${(err as Error).message}`);
+                return value;
+            }
         }
         if (value.startsWith('http://') || value.startsWith('https://')) {
             let pending = inFlight.get(value);

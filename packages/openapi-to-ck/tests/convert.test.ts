@@ -53,6 +53,18 @@ describe('convertOpenApiToCk', () => {
         });
     });
 
+    it('warns about a model the spec refers to and never defines', async () => {
+        const { warnings } = await convertOpenApiToCk({
+            input: {
+                openapi: '3.1.0',
+                info: { title: 'T', version: '1' },
+                paths: {},
+                components: { schemas: { Pet: { type: 'object', properties: { owner: { $ref: '#/components/schemas/Owner' } } } } },
+            },
+        });
+        expect(warnings.map(w => w.message)).toEqual([expect.stringContaining('Referenced model "Owner" is not defined')]);
+    });
+
     describe('OpenAPI 3.1 Petstore', () => {
         it('converts to split .ck files by tag', async () => {
             const spec = JSON.parse(readFileSync(resolve(fixturesDir, 'petstore-3.1.json'), 'utf-8'));

@@ -53,7 +53,7 @@ Create `contractkit.config.json` in your project root. The CLI itself only handl
 
 | Field      | Type                | Description                                                                                                                                                     |
 | ---------- | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `rootDir`  | `string`            | Base directory for resolving relative paths. Supports `~` for `$HOME`. Default: `.`                                                                             |
+| `rootDir`  | `string`            | Base directory for resolving relative paths, itself relative to the config file. Supports `~` for `$HOME`. Default: `.`                                         |
 | `cache`    | `boolean \| string` | Enable on-disk caching (build hashes + fetched HTTP responses). Pass a string to override the cache directory (default: `.contractkit/cache`). Default: `false` |
 | `prettier` | `boolean`           | Format generated TypeScript files with your local prettier. Default: `false`                                                                                    |
 | `patterns` | `string[]`          | Glob patterns for `.ck` files to compile, relative to `rootDir`                                                                                                 |
@@ -81,16 +81,16 @@ Has up to five optional sub-configs. Each is independent — include only the on
 
 Generates server router files from `operation` declarations, targeting Koa or Fastify. Optionally also emits Zod schemas or plain TypeScript types from `contract` declarations (used for typing route handlers).
 
-| Field                 | Type      | Description                                                                                                                |
-| --------------------- | --------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `baseDir`             | `string`  | Directory (relative to `rootDir`) where server files are written                                                           |
-| `framework`           | `string`  | HTTP framework the routers target: `koa` (default) or `fastify`. Also selects the `mcp.router.ts` flavour.                 |
-| `zod`                 | `boolean` | When true, `output.types` emits Zod schemas. When false/omitted, emits plain TypeScript interfaces.                        |
-| `output.routes`       | `string`  | Path template for router files. Default: `{filename}.router.ts`                                                            |
-| `output.types`        | `string`  | Path template for type/schema files                                                                                        |
+| Field                 | Type      | Description                                                                                                                  |
+| --------------------- | --------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `baseDir`             | `string`  | Directory (relative to `rootDir`) where server files are written                                                             |
+| `framework`           | `string`  | HTTP framework the routers target: `koa` (default) or `fastify`. Also selects the `mcp.router.ts` flavour.                   |
+| `zod`                 | `boolean` | When true, `output.types` emits Zod schemas. When false/omitted, emits plain TypeScript interfaces.                          |
+| `output.routes`       | `string`  | Path template for router files. Default: `{filename}.router.ts`                                                              |
+| `output.types`        | `string`  | Path template for type/schema files                                                                                          |
 | `servicePathTemplate` | `string`  | Import path template for service implementations. Supports `{name}` (`LedgerService` → `Ledger`) and `{kebab}` (→ `ledger`). |
-| `includeInternal`     | `boolean` | Whether to emit handlers for `internal` operations. Default: `true`.                                                       |
-| `validateResponses`   | `boolean` | Re-parse the service result against its response schema before writing `ctx.body`. Requires `zod: true`. Default: `false`. |
+| `includeInternal`     | `boolean` | Whether to emit handlers for `internal` operations. Default: `true`.                                                         |
+| `validateResponses`   | `boolean` | Re-parse the service result against its response schema before writing `ctx.body`. Requires `zod: true`. Default: `false`.   |
 
 ##### `validateResponses`
 

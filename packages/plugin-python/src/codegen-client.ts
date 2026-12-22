@@ -1164,7 +1164,7 @@ from __future__ import annotations
 import httpx
 from collections.abc import Mapping
 from decimal import Decimal
-from typing import Any
+from typing import Any, Self
 
 from pydantic import BaseModel
 from pydantic_core import to_jsonable_python
@@ -1240,6 +1240,19 @@ class BaseClient:
         self._http = httpx.AsyncClient()
         self._last_status = 0
         self._last_content_type = ""
+
+    async def aclose(self) -> None:
+        """Close the connections this client holds. \`async with\` does it for you."""
+        await self._close()
+
+    async def __aenter__(self) -> Self:
+        return self
+
+    async def __aexit__(self, *_exc: object) -> None:
+        await self._close()
+
+    async def _close(self) -> None:
+        await self._http.aclose()
 
     async def _fetch(
         self,

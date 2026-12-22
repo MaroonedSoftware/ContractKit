@@ -109,12 +109,11 @@ function checkGeneratedFiles(files: Map<string, string>, warnings: WarningCollec
     const diag = new DiagnosticCollector();
     const roots = [];
     for (const [filename, text] of files) {
-        const before = diag.getAll().length;
-        const root = parseCk(text, filename, diag);
-        if (diag.getAll().length === before) roots.push(root);
+        roots.push(parseCk(text, filename, diag));
     }
+    const parsed = !diag.hasErrors();
 
-    if (roots.length === files.size) {
+    if (parsed) {
         const decomposed = roots.map(decomposeCk);
         validateRefs(
             decomposed.map(d => d.contract),
@@ -124,8 +123,10 @@ function checkGeneratedFiles(files: Map<string, string>, warnings: WarningCollec
     }
 
     for (const d of diag.getAll()) {
-        if (d.severity !== 'error') continue;
-        warnings.warn(d.file, `generated .ck is not valid (line ${d.line}): ${d.message}`);
+        // An undefined model is only a warning in a build, where the contract may be on its way. Here
+        // the files are all there will be, so it means the spec, or this converter, left one out.
+        const problem = d.severity === 'error' ? 'is not valid' : 'may not work as written';
+        warnings.warn(d.file, `generated .ck ${problem} (line ${d.line}): ${d.message}`);
     }
 }
 

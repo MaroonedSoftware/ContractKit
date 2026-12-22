@@ -64,13 +64,16 @@ The aggregator class (named from `packageName`) instantiates all client classes 
 ```python
 from python_sdk import AcmeSdk
 
-sdk = AcmeSdk(base_url="https://api.acme.com", headers={"Authorization": "Bearer ..."})
-payment = sdk.payments.get_payment(id="pay_123")
+async with AcmeSdk(base_url="https://api.acme.com", headers={"Authorization": "Bearer ..."}) as sdk:
+    payment = await sdk.payments.get_payment(id="pay_123")
 ```
+
+`async with` closes the HTTP connections of every client on exit. To keep an SDK open for longer,
+create it directly and call `await sdk.aclose()` when done.
 
 ### Base client (`_base_client.py`)
 
-Provides `BaseClient` (wraps `httpx.Client`) and `SdkError`. All generated client classes inherit from `BaseClient`.
+Provides `BaseClient` (wraps `httpx.AsyncClient`) and `SdkError`. All generated client classes inherit from `BaseClient`.
 
 `SdkError` is raised for any response at or above 400 **except** the statuses an operation declares as values, which each method passes as `expect_statuses`. A `304` produced by conditional-GET middleware, or an error status the service returns deliberately, therefore comes back as a normal return value rather than an exception.
 

@@ -258,6 +258,12 @@ async function runPythonCodegen(
             initLines.push(`        self.${c.propertyName} = ${c.className}(base_url, headers)`);
         }
         initLines.push('');
+        initLines.push(`    async def _close(self) -> None:`);
+        initLines.push(`        await super()._close()`);
+        for (const c of clientInfos) {
+            initLines.push(`        await self.${c.propertyName}._close()`);
+        }
+        initLines.push('');
     } else {
         initLines.push(`class ${sdkClassName}(BaseClient):`);
         initLines.push(`    pass`);

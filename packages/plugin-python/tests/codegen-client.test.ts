@@ -631,6 +631,7 @@ describe('generatePythonClient', () => {
         // `str()` wrote a Decimal of 0.00000001 as "1E-8", which the server's pattern rejects.
         expect(output).toContain('from ._base_client import BaseClient, SdkError, _path_text  # noqa: F401');
         expect(BASE_CLIENT_PY).toContain('def _path_text(value: Any) -> str:');
+        expect(BASE_CLIENT_PY).toContain('    async def __aexit__(self, *_exc: object) -> None:\n        await self._close()');
         // httpx resolves these, so they would change which URL is requested.
         expect(BASE_CLIENT_PY).toContain('    if text in (".", ".."):\n        raise ValueError(');
     });

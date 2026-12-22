@@ -87,6 +87,18 @@ describe('resolvePluginExtensions', () => {
         expect(warnings[0]!.message).toContain('missing.yml');
     });
 
+    it('warns and leaves the original string when the path is a directory', async () => {
+        mkdirSync(join(tmpDir, 'stubs'));
+        const op = makeOp({ plugins: { bruno: { template: 'file://stubs' } } });
+        const root = makeRoot(join(tmpDir, 'api.ck'), [makeRoute('/users', [op])]);
+        const diag = new DiagnosticCollector();
+
+        await resolvePluginExtensions([root], tmpDir, diag);
+
+        expect(op.pluginExtensions).toEqual({ bruno: { template: 'file://stubs' } });
+        expect(diag.getAll().map(d => d.message)).toEqual([expect.stringContaining('could not read stubs')]);
+    });
+
     it('resolves the file path relative to the contract file directory', async () => {
         const subDir = join(tmpDir, 'contracts');
         mkdirSync(subDir, { recursive: true });

@@ -21,4 +21,14 @@ class Sdk(BaseClient):
         self.simple = SimpleClient(base_url, headers)
         self.stream = StreamClient(base_url, headers)
 
+    async def _close(self) -> None:
+        await super()._close()
+        await self.billing._close()
+        await self.hyphenated._close()
+        await self.kitchen._close()
+        await self.quoting._close()
+        await self.reserved._close()
+        await self.simple._close()
+        await self.stream._close()
+
 __all__ = ["BaseClient", "SdkError", "UNKNOWN", "UnknownValue", "Sdk", "BillingClient", "HyphenatedClient", "KitchenClient", "QuotingClient", "ReservedClient", "SimpleClient", "StreamClient"]
