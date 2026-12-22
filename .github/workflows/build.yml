@@ -38,6 +38,14 @@ jobs:
                   dotnet-version: 10.0.x
 
             # Likewise for the Kotlin output test, which builds the generated SDK's own Gradle project.
+            # Java is pinned with it: a Gradle release runs only on the Java versions it knows, and the
+            # runner image's default moves ahead of that.
+            - name: Setup Java
+              uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+              with:
+                  distribution: temurin
+                  java-version: 21
+
             # `basic` is the action's open-source cache; the default one is a commercial library.
             - name: Setup Gradle
               uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6
@@ -46,8 +54,8 @@ jobs:
                   cache-provider: basic
 
             # The compile checks skip themselves when their toolchain is missing, so a missing one has
-            # to fail here. Swift and Java come with the runner image; if it ever drops one, add a setup
-            # step for it above.
+            # to fail here. Swift comes with the runner image; if that ever drops it, add a setup step
+            # for it above.
             - name: Check SDK toolchains
               run: |
                   dotnet --version

@@ -101,7 +101,7 @@ The compile checks there skip themselves when the toolchain is missing:
 - Generated TypeScript is always type-checked (`typecheck.test.ts`).
 - C# builds when `dotnet` is on PATH. CI installs it.
 - Swift builds when `swift` is on PATH. CI uses the one in the runner image.
-- Kotlin builds, for the JVM target, when `gradle` is on PATH. CI installs it.
+- Kotlin builds, for the JVM target, when `gradle` is on PATH. CI installs it, with Java 21.
 - Python syntax checks need `python3`. `mypy --strict` and importing the SDK also need `CK_TEST_PYTHON`
   pointing at a Python 3.11+ with mypy, pydantic and httpx installed. CI has none of those three, so
   those checks are skipped there.
