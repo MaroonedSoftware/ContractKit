@@ -1,5 +1,5 @@
 import { resolve, join, relative, dirname, basename } from 'node:path';
-import { existsSync, readFileSync, writeFileSync, mkdirSync, rmSync, readdirSync, rmdirSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { compilesToPipe, generateContract, rootNeedsScalar, schemaKeys } from './codegen-contract.js';
 import { generateOp } from './codegen-operation.js';
 import type {
@@ -16,6 +16,7 @@ import type {
 } from '@contractkit/core';
 import {
     commitOutputs,
+    deleteStaleOutputs,
     runIncrementalCodegen,
     parseIncrementalManifest,
     emptyIncrementalManifest,
@@ -376,7 +377,7 @@ async function runTypescriptCodegen(
     }
 
     commitOutputs(ctx, {
-        beforeWrite: () => deleteStalePaths(result.deletedPaths),
+        beforeWrite: () => deleteStaleOutputs({ rootDir: ctx.rootDir, outDir: ctx.rootDir, paths: result.deletedPaths, warn: ctx.warn }),
         afterWrite: () => writeManifest(manifestPath, result.manifest),
     });
 }
@@ -1487,33 +1488,6 @@ function writeManifest(manifestPath: string, manifest: IncrementalManifest): voi
         writeFileSync(manifestPath, serializeIncrementalManifest(manifest), 'utf-8');
     } catch {
         // best-effort
-    }
-}
-
-function deleteStalePaths(absPaths: string[]): void {
-    if (absPaths.length === 0) return;
-    const removedDirs = new Set<string>();
-    for (const abs of absPaths) {
-        if (existsSync(abs)) {
-            rmSync(abs, { force: true });
-            removedDirs.add(dirname(abs));
-        }
-    }
-    // Walk up affected dirs and remove if empty. Bounded — stops at filesystem root or first non-empty dir.
-    for (const dir of removedDirs) {
-        let current = dir;
-        while (current.length > 1) {
-            try {
-                if (readdirSync(current).length === 0) {
-                    rmdirSync(current);
-                    current = dirname(current);
-                } else {
-                    break;
-                }
-            } catch {
-                break;
-            }
-        }
     }
 }
 

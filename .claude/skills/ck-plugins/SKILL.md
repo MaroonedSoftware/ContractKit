@@ -37,7 +37,8 @@ shape changes, and hash anything a unit reads from another file into its fingerp
 `generateTargets` runs before the build's outcome is known, so it must not delete files or save its
 manifest itself: a failed build discards every emit, and would leave a manifest describing content that
 was never written. Pass both to `commitOutputs(ctx, { beforeWrite, afterWrite })`, which the CLI runs
-around its write loop only when the build succeeds.
+around its write loop only when the build succeeds. Delete with `deleteStaleOutputs`, which refuses a
+path outside the project root: the manifest is a file on disk that anything could have edited.
 
 ## `ctx.emitFile` and `ifAbsent`
 

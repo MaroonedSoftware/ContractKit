@@ -1,5 +1,5 @@
-import { dirname, join, resolve } from 'node:path';
-import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, rmdirSync, writeFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import type {
     ContractKitPlugin,
     ContractRootNode,
@@ -17,6 +17,7 @@ import {
     collectTransitiveModelRefs,
     collectTypeRefs,
     commitOutputs,
+    deleteStaleOutputs,
     emptyIncrementalManifest,
     hashFingerprint,
     parseIncrementalManifest,
@@ -324,7 +325,7 @@ async function runSwiftCodegen(
     }
 
     commitOutputs(ctx, {
-        beforeWrite: () => deleteStalePaths(outDir, result.deletedPaths),
+        beforeWrite: () => deleteStaleOutputs({ rootDir: ctx.rootDir, outDir, paths: result.deletedPaths, warn: ctx.warn }),
         afterWrite: () => writeManifest(manifestPath, result.manifest),
     });
 }
@@ -383,37 +384,5 @@ function writeManifest(manifestPath: string, manifest: IncrementalManifest): voi
         writeFileSync(manifestPath, serializeIncrementalManifest(manifest), 'utf-8');
     } catch {
         // best-effort
-    }
-}
-
-/**
- * Delete paths from the prior manifest that aren't produced this run, then prune the directories
- * they leave empty. The output tree is nested (`Models/`, `Clients/`, `Runtime/`), so a renamed
- * `.ck` file would otherwise leave an empty directory behind.
- */
-function deleteStalePaths(outDir: string, relPaths: string[]): void {
-    if (relPaths.length === 0) return;
-    const removedDirs = new Set<string>();
-    for (const rel of relPaths) {
-        const abs = resolve(outDir, rel);
-        if (existsSync(abs)) {
-            rmSync(abs, { force: true });
-            removedDirs.add(join(abs, '..'));
-        }
-    }
-    for (const dir of removedDirs) {
-        let current = dir;
-        while (current.startsWith(outDir) && current !== outDir) {
-            try {
-                if (readdirSync(current).length === 0) {
-                    rmdirSync(current);
-                    current = join(current, '..');
-                } else {
-                    break;
-                }
-            } catch {
-                break;
-            }
-        }
     }
 }

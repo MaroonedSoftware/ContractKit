@@ -2,6 +2,7 @@ import ts from 'typescript';
 import { generateContract, renderType } from '../src/codegen-contract.js';
 import { generatePlainTypes } from '../src/codegen-plain-types.js';
 import { generateOp } from '../src/codegen-operation.js';
+import { generateMcpFile } from '../src/codegen-mcp.js';
 import { renderTsType, escapeJsDocLines, escapeSingleQuoted } from '../src/ts-render.js';
 import { computeOpOutPath, computeSdkOutPath, computeSdkTypeOutPath, computeSdkAreaClientOutPath } from '../src/path-utils.js';
 import { field, model, contractRoot, enumType, scalarType, opRoot, opRoute, opOperation, opResponse, loc } from './helpers.js';
@@ -92,9 +93,7 @@ describe('signature escaping (server codegen)', () => {
     });
 
     it('escapes single quotes in signature and policy', () => {
-        const root = opRoot([
-            opRoute('/x', [opOperation('get', { signature: "sig'v", signaturePolicy: "pol'y", responses: [opResponse(200)] })]),
-        ]);
+        const root = opRoot([opRoute('/x', [opOperation('get', { signature: "sig'v", signaturePolicy: "pol'y", responses: [opResponse(200)] })])]);
         const out = generateOp(root);
         expect(out).toContain("requireSignature('sig\\'v', { policy: 'pol\\'y' })");
     });
@@ -161,7 +160,10 @@ describe('a format holding a quoted literal', () => {
 
     it.each([
         ['Zod schema', () => generateContract(contractRoot([model('Report', fields)]))],
-        ['SDK revivers', () => generatePlainTypes(contractRoot([model('Report', fields)]), { emitRevivers: true, modelsWithDecimal: new Set(['Report']) })],
+        [
+            'SDK revivers',
+            () => generatePlainTypes(contractRoot([model('Report', fields)]), { emitRevivers: true, modelsWithDecimal: new Set(['Report']) }),
+        ],
     ])('escapes it in the %s', (_name, generate) => {
         const out = generate();
         expect(syntaxErrors(out)).toEqual([]);
@@ -188,5 +190,26 @@ describe('a request whose content types have different inline bodies', () => {
         expect(out).toContain('let body!: z.infer<typeof __bodySchema0> | z.infer<typeof __bodySchema1>;');
         expect(out).toContain('body = await parseAndValidate(ctx.parsedBody, __bodySchema1);');
         expect(ts.transpileModule(out, { reportDiagnostics: true }).diagnostics).toEqual([]);
+    });
+});
+
+// ─── Service module paths ───────────────────────────────────────────────────
+
+describe('a service path that closes the import it is written into', () => {
+    const path = "./s.js'; globalThis.pwned = true; import './t.js";
+    const root = {
+        ...opRoot([opRoute('/x', [opOperation('get', { service: 'XService.get', mcp: true, responses: [opResponse(204)] })])]),
+        services: { XService: path },
+    };
+
+    it.each([
+        ['router', () => generateOp(root)],
+        ['MCP tools', () => generateMcpFile(root)],
+    ])('stays one module specifier in the %s', (_name, generate) => {
+        const file = ts.createSourceFile('x.ts', generate(), ts.ScriptTarget.ES2022);
+        const specifiers = file.statements.filter(ts.isImportDeclaration).map(d => (d.moduleSpecifier as ts.StringLiteral).text);
+        expect(specifiers).toContain(path);
+        const injected = file.statements.filter(s => ts.isExpressionStatement(s) && s.getText(file).includes('pwned'));
+        expect(injected).toEqual([]);
     });
 });

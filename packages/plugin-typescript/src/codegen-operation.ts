@@ -422,7 +422,7 @@ export function generateOp(root: OpRootNode, options: OpCodegenOptions = {}): st
     // code does not trip `noUnusedLocals` in the consuming project.
     for (const svc of services.filter(uses)) {
         const modulePath = root.services?.[svc] ?? root.meta[svc] ?? deriveModulePath(svc, options.servicePathTemplate);
-        body.push(`import { ${svc} } from '${modulePath}';`);
+        body.push(`import { ${svc} } from '${escapeSingleQuoted(modulePath)}';`);
     }
 
     // A model's response serializer lives in its types file, so it is imported beside the model.

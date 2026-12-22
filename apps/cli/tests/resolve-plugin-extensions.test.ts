@@ -285,10 +285,7 @@ describe('resolvePluginExtensions — http(s) URLs', () => {
 
         const op1 = makeOp({ plugins: { bruno: { template: 'https://example.com/shared' } } });
         const op2 = makeOp({ plugins: { bruno: { template: 'https://example.com/shared' } } });
-        const root = makeRoot(join(tmpDir, 'api.ck'), [
-            makeRoute('/a', [op1]),
-            makeRoute('/b', [op2]),
-        ]);
+        const root = makeRoot(join(tmpDir, 'api.ck'), [makeRoute('/a', [op1]), makeRoute('/b', [op2])]);
         const diag = new DiagnosticCollector();
 
         await resolvePluginExtensions([root], tmpDir, diag);
@@ -386,6 +383,29 @@ describe('isBlockedAddress', () => {
         expect(isBlockedAddress('::ffff:127.0.0.1')).toBe(true); // IPv4-mapped loopback
     });
 
+    it('blocks an IPv4 address inside an IPv6 one, however it is spelled', () => {
+        // The URL parser rewrites the first form to the second.
+        for (const ip of [
+            '::ffff:169.254.169.254',
+            '::ffff:a9fe:a9fe',
+            '[::ffff:a9fe:a9fe]',
+            '0:0:0:0:0:ffff:7f00:1',
+            '64:ff9b::a9fe:a9fe',
+            '64:ff9b::10.0.0.1',
+            '2002:7f00:1::',
+        ]) {
+            expect(isBlockedAddress(ip), ip).toBe(true);
+        }
+        for (const ip of ['::ffff:8.8.8.8', '64:ff9b::808:808']) expect(isBlockedAddress(ip), ip).toBe(false);
+    });
+
+    it('blocks carrier-grade NAT and the other ranges that are not public', () => {
+        for (const ip of ['100.64.0.1', '100.127.255.254', '198.18.0.1', '192.0.0.1', '224.0.0.1', '255.255.255.255', 'ff02::1', 'fec0::1', '::']) {
+            expect(isBlockedAddress(ip), ip).toBe(true);
+        }
+        for (const ip of ['100.63.255.255', '100.128.0.1', '198.20.0.1', '223.255.255.255']) expect(isBlockedAddress(ip), ip).toBe(false);
+    });
+
     it('allows public IPv6', () => {
         expect(isBlockedAddress('2606:2800:220:1:248:1893:25c8:1946')).toBe(false);
     });
@@ -402,6 +422,10 @@ describe('assertPublicUrl', () => {
 
     it('refuses the cloud metadata address', async () => {
         await expect(assertPublicUrl('http://169.254.169.254/latest/meta-data')).rejects.toThrow();
+    });
+
+    it('refuses it as an IPv4-mapped IPv6 literal, which the URL parser rewrites to hex', async () => {
+        await expect(assertPublicUrl('http://[::ffff:169.254.169.254]/latest/meta-data')).rejects.toThrow(/private\/loopback/);
     });
 
     it('refuses localhost', async () => {

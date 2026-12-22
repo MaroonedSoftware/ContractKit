@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -65,6 +65,26 @@ describe.each([
         write('b.ck', GOOD);
         expect(build().status).toBe(0);
         expect(existsSync(join(dir, output))).toBe(false);
+    });
+
+    it('does not delete a path outside the project that an edited manifest names', () => {
+        const outside = mkdtempSync(join(tmpdir(), 'ck-cli-outside-'));
+        const victim = join(outside, 'keep.txt');
+        writeFileSync(victim, 'x');
+        const cacheDir = join(dir, '.contractkit/cache');
+        const manifests = readdirSync(cacheDir, { recursive: true, encoding: 'utf-8' }).filter(f => f.endsWith('manifest.json'));
+        expect(manifests).toHaveLength(1);
+        const path = join(cacheDir, manifests[0]!);
+        const manifest = JSON.parse(readFileSync(path, 'utf-8')) as { files: string[] };
+        manifest.files.push(victim);
+        writeFileSync(path, JSON.stringify(manifest));
+
+        write('a.ck', typeA('int'));
+        const { status, stdout, stderr } = build();
+        expect(status).toBe(0);
+        expect(existsSync(victim)).toBe(true);
+        expect(stdout + stderr).toContain(`refusing to delete path outside project root: ${victim}`);
+        rmSync(outside, { recursive: true });
     });
 });
 

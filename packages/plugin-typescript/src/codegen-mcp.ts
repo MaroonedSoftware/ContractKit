@@ -888,7 +888,7 @@ export function generateMcpFile(root: OpRootNode, options: McpCodegenOptions = {
         }
     }
     for (const [svc, mod] of [...serviceModules.entries()].sort(([a], [b]) => a.localeCompare(b))) {
-        imports.push(`import { ${svc} } from '${mod}';`);
+        imports.push(`import { ${svc} } from '${escapeSingleQuoted(mod)}';`);
     }
 
     // Schema imports.

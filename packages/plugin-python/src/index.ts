@@ -1,5 +1,5 @@
-import { resolve, join, relative, dirname } from 'node:path';
-import { existsSync, readFileSync, writeFileSync, mkdirSync, rmSync, readdirSync, rmdirSync } from 'node:fs';
+import { resolve, relative, dirname } from 'node:path';
+import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import type {
     ContractKitPlugin,
     PluginContext,
@@ -11,6 +11,7 @@ import type {
 } from '@contractkit/core';
 import {
     commitOutputs,
+    deleteStaleOutputs,
     runIncrementalCodegen,
     parseIncrementalManifest,
     emptyIncrementalManifest,
@@ -287,7 +288,7 @@ async function runPythonCodegen(
     }
 
     commitOutputs(ctx, {
-        beforeWrite: () => deleteStalePaths(outDir, result.deletedPaths),
+        beforeWrite: () => deleteStaleOutputs({ rootDir: ctx.rootDir, outDir, paths: result.deletedPaths, warn: ctx.warn }),
         afterWrite: () => writeManifest(manifestPath, result.manifest),
     });
     // Suppress unused import warning — `relative` is reserved for future use.
@@ -367,33 +368,5 @@ function writeManifest(manifestPath: string, manifest: IncrementalManifest): voi
         writeFileSync(manifestPath, serializeIncrementalManifest(manifest), 'utf-8');
     } catch {
         // best-effort
-    }
-}
-
-/** Delete paths from the prior manifest that aren't produced this run. Mirrors the Bruno cleanup approach. */
-function deleteStalePaths(outDir: string, relPaths: string[]): void {
-    if (relPaths.length === 0) return;
-    const removedDirs = new Set<string>();
-    for (const rel of relPaths) {
-        const abs = resolve(outDir, rel);
-        if (existsSync(abs)) {
-            rmSync(abs, { force: true });
-            removedDirs.add(join(abs, '..'));
-        }
-    }
-    for (const dir of removedDirs) {
-        let current = dir;
-        while (current.startsWith(outDir) && current !== outDir) {
-            try {
-                if (readdirSync(current).length === 0) {
-                    rmdirSync(current);
-                    current = join(current, '..');
-                } else {
-                    break;
-                }
-            } catch {
-                break;
-            }
-        }
     }
 }

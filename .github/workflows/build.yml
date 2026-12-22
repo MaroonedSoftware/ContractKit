@@ -9,6 +9,10 @@ jobs:
             group: build-${{ github.sha }}
             cancel-in-progress: false
         runs-on: ubuntu-latest
+        # This job runs install scripts, builds and tests, so it gets no more than it needs to check
+        # out the code, whatever the calling workflow holds.
+        permissions:
+            contents: read
 
         steps:
             - name: Checkout
