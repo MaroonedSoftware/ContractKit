@@ -63,8 +63,8 @@ null, object, array). Each entry's key maps to a plugin by `name`.
    relative to the `.ck` file) or `http(s)://` (fetched via GET) with the payload. The
    transformed tree is stored at `op.pluginExtensions`. Missing files, network errors, and
    non-2xx responses warn and leave the URL string in place. So do a `file://` path escaping
-   `rootDir`, and an HTTP target that is loopback, private or link-local (checked after DNS
-   resolution), that redirects, that exceeds 5 MB, or that takes over 10 seconds. Each unique HTTP URL is
+   `rootDir`, and an HTTP target that is loopback, private or link-local (checked
+   as the socket connects, so a second DNS answer cannot change it), that redirects, that exceeds 5 MB, or that takes over 10 seconds. Each unique HTTP URL is
    fetched at most once per run; with caching enabled, successful responses persist via
    `CacheService.httpCache()` and are reused across runs. `--force` (or `cache: false`)
    skips both caches.

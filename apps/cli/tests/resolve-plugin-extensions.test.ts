@@ -5,7 +5,9 @@ import { tmpdir } from 'node:os';
 import { DiagnosticCollector } from '@contractkit/core';
 import type { OpRootNode, OpRouteNode, OpOperationNode } from '@contractkit/core';
 import { lookup } from 'node:dns/promises';
-import { resolvePluginExtensions, isBlockedAddress, assertPublicUrl } from '../src/resolve-plugin-extensions.js';
+import { resolvePluginExtensions, assertPublicUrl } from '../src/resolve-plugin-extensions.js';
+import { isBlockedAddress } from '../src/blocked-addresses.js';
+import { getPublicText } from '../src/public-http.js';
 import { CacheService } from '../src/cache.js';
 
 // Stub DNS so hostname-based SSRF checks don't make real network calls; default
@@ -15,7 +17,12 @@ vi.mock('node:dns/promises', () => ({
 }));
 const lookupMock = vi.mocked(lookup);
 
+// The request itself is covered in public-http.test.ts.
+vi.mock('../src/public-http.js', () => ({ getPublicText: vi.fn() }));
+const getMock = vi.mocked(getPublicText);
+
 beforeEach(() => {
+    getMock.mockReset();
     lookupMock.mockResolvedValue([{ address: '93.184.216.34', family: 4 }] as never);
 });
 
@@ -34,18 +41,6 @@ function makeRoute(path: string, operations: OpOperationNode[]): OpRouteNode {
 
 function makeRoot(file: string, routes: OpRouteNode[]): OpRootNode {
     return { kind: 'opRoot', meta: {}, routes, file };
-}
-
-/** A minimal successful fetch Response stub matching what fetchUrl reads. */
-function okResponse(body: string): Response {
-    const bytes = new TextEncoder().encode(body);
-    return {
-        ok: true,
-        status: 200,
-        type: 'basic',
-        headers: new Headers({ 'content-length': String(bytes.byteLength) }),
-        arrayBuffer: async () => bytes.buffer,
-    } as unknown as Response;
 }
 
 describe('resolvePluginExtensions', () => {
@@ -165,7 +160,6 @@ describe('resolvePluginExtensions', () => {
 
 describe('resolvePluginExtensions — http(s) URLs', () => {
     let tmpDir: string;
-    const originalFetch = globalThis.fetch;
 
     beforeEach(() => {
         tmpDir = join(tmpdir(), `contractkit-resolve-http-${Date.now()}`);
@@ -174,12 +168,11 @@ describe('resolvePluginExtensions — http(s) URLs', () => {
 
     afterEach(() => {
         rmSync(tmpDir, { recursive: true, force: true });
-        globalThis.fetch = originalFetch;
     });
 
     it('replaces an https URL with the response body', async () => {
         const body = 'info:\n  name: Remote Request\n';
-        globalThis.fetch = vi.fn().mockResolvedValue(okResponse(body)) as unknown as typeof fetch;
+        getMock.mockResolvedValue(body);
 
         const op = makeOp({ plugins: { bruno: { template: 'https://example.com/req.yml' } } });
         const root = makeRoot(join(tmpDir, 'api.ck'), [makeRoute('/users', [op])]);
@@ -192,7 +185,7 @@ describe('resolvePluginExtensions — http(s) URLs', () => {
     });
 
     it('also handles http:// URLs', async () => {
-        globalThis.fetch = vi.fn().mockResolvedValue(okResponse('plain')) as unknown as typeof fetch;
+        getMock.mockResolvedValue('plain');
 
         const op = makeOp({ plugins: { bruno: { template: 'http://example.com/x' } } });
         const root = makeRoot(join(tmpDir, 'api.ck'), [makeRoute('/users', [op])]);
@@ -204,10 +197,7 @@ describe('resolvePluginExtensions — http(s) URLs', () => {
     });
 
     it('warns and leaves the URL when the response is non-2xx', async () => {
-        globalThis.fetch = vi.fn().mockResolvedValue({
-            ok: false,
-            text: async () => 'not found',
-        }) as unknown as typeof fetch;
+        getMock.mockRejectedValue(new Error('HTTP 404'));
 
         const op = makeOp({ plugins: { bruno: { template: 'https://example.com/missing' } } });
         const root = makeRoot(join(tmpDir, 'api.ck'), [makeRoute('/users', [op])]);
@@ -222,7 +212,7 @@ describe('resolvePluginExtensions — http(s) URLs', () => {
     });
 
     it('warns and leaves the URL when fetch throws', async () => {
-        globalThis.fetch = vi.fn().mockRejectedValue(new Error('network down')) as unknown as typeof fetch;
+        getMock.mockRejectedValue(new Error('network down'));
 
         const op = makeOp({ plugins: { bruno: { template: 'https://example.com/x' } } });
         const root = makeRoot(join(tmpDir, 'api.ck'), [makeRoute('/users', [op])]);
@@ -236,15 +226,14 @@ describe('resolvePluginExtensions — http(s) URLs', () => {
 
     it('persists fetched bodies via the http cache and reuses them on subsequent runs', async () => {
         const service = new CacheService(tmpDir, { enabled: true });
-        const fetchMock = vi.fn().mockResolvedValue(okResponse('cached body'));
-        globalThis.fetch = fetchMock as unknown as typeof fetch;
+        getMock.mockResolvedValue('cached body');
 
         // First run — populates the cache.
         const op1 = makeOp({ plugins: { bruno: { template: 'https://example.com/persist' } } });
         const root1 = makeRoot(join(tmpDir, 'a.ck'), [makeRoute('/x', [op1])]);
         await resolvePluginExtensions([root1], tmpDir, new DiagnosticCollector(), { httpCache: service.httpCache() });
         expect(op1.pluginExtensions).toEqual({ bruno: { template: 'cached body' } });
-        expect(fetchMock).toHaveBeenCalledTimes(1);
+        expect(getMock).toHaveBeenCalledTimes(1);
 
         // Second run with a fresh service pointing at the same dir — fetch should NOT be called.
         const service2 = new CacheService(tmpDir, { enabled: true });
@@ -252,12 +241,11 @@ describe('resolvePluginExtensions — http(s) URLs', () => {
         const root2 = makeRoot(join(tmpDir, 'a.ck'), [makeRoute('/x', [op2])]);
         await resolvePluginExtensions([root2], tmpDir, new DiagnosticCollector(), { httpCache: service2.httpCache() });
         expect(op2.pluginExtensions).toEqual({ bruno: { template: 'cached body' } });
-        expect(fetchMock).toHaveBeenCalledTimes(1);
+        expect(getMock).toHaveBeenCalledTimes(1);
     });
 
     it('does not write to disk when httpCache is omitted', async () => {
-        const fetchMock = vi.fn().mockResolvedValue(okResponse('body'));
-        globalThis.fetch = fetchMock as unknown as typeof fetch;
+        getMock.mockResolvedValue('body');
 
         const op1 = makeOp({ plugins: { bruno: { template: 'https://example.com/no-cache' } } });
         const root1 = makeRoot(join(tmpDir, 'a.ck'), [makeRoute('/x', [op1])]);
@@ -268,15 +256,11 @@ describe('resolvePluginExtensions — http(s) URLs', () => {
         const root2 = makeRoot(join(tmpDir, 'a.ck'), [makeRoute('/x', [op2])]);
         await resolvePluginExtensions([root2], tmpDir, new DiagnosticCollector());
 
-        expect(fetchMock).toHaveBeenCalledTimes(2);
+        expect(getMock).toHaveBeenCalledTimes(2);
     });
 
     it('does not cache non-2xx responses', async () => {
-        const fetchMock = vi.fn().mockResolvedValue({
-            ok: false,
-            text: async () => 'oops',
-        });
-        globalThis.fetch = fetchMock as unknown as typeof fetch;
+        getMock.mockRejectedValue(new Error('HTTP 500'));
 
         const op = makeOp({ plugins: { bruno: { template: 'https://example.com/fail' } } });
         const root = makeRoot(join(tmpDir, 'a.ck'), [makeRoute('/x', [op])]);
@@ -284,7 +268,7 @@ describe('resolvePluginExtensions — http(s) URLs', () => {
         await resolvePluginExtensions([root], tmpDir, new DiagnosticCollector(), { httpCache: service.httpCache() });
 
         // Re-run with a working response — must hit the network again, not return the failed body from disk.
-        globalThis.fetch = vi.fn().mockResolvedValue(okResponse('good')) as unknown as typeof fetch;
+        getMock.mockResolvedValue('good');
         const op2 = makeOp({ plugins: { bruno: { template: 'https://example.com/fail' } } });
         const root2 = makeRoot(join(tmpDir, 'a.ck'), [makeRoute('/x', [op2])]);
         await resolvePluginExtensions([root2], tmpDir, new DiagnosticCollector(), { httpCache: service.httpCache() });
@@ -292,8 +276,7 @@ describe('resolvePluginExtensions — http(s) URLs', () => {
     });
 
     it('fetches each unique URL only once across operations', async () => {
-        const fetchMock = vi.fn().mockResolvedValue(okResponse('shared'));
-        globalThis.fetch = fetchMock as unknown as typeof fetch;
+        getMock.mockResolvedValue('shared');
 
         const op1 = makeOp({ plugins: { bruno: { template: 'https://example.com/shared' } } });
         const op2 = makeOp({ plugins: { bruno: { template: 'https://example.com/shared' } } });
@@ -304,7 +287,7 @@ describe('resolvePluginExtensions — http(s) URLs', () => {
 
         expect(op1.pluginExtensions).toEqual({ bruno: { template: 'shared' } });
         expect(op2.pluginExtensions).toEqual({ bruno: { template: 'shared' } });
-        expect(fetchMock).toHaveBeenCalledTimes(1);
+        expect(getMock).toHaveBeenCalledTimes(1);
     });
 });
 
@@ -456,7 +439,6 @@ describe('assertPublicUrl', () => {
 
 describe('resolvePluginExtensions — SSRF guard integration', () => {
     let tmpDir: string;
-    const originalFetch = globalThis.fetch;
 
     beforeEach(() => {
         tmpDir = join(tmpdir(), `contractkit-ssrf-test-${Date.now()}`);
@@ -465,98 +447,17 @@ describe('resolvePluginExtensions — SSRF guard integration', () => {
 
     afterEach(() => {
         rmSync(tmpDir, { recursive: true, force: true });
-        globalThis.fetch = originalFetch;
     });
 
     it('does not fetch a blocked private target and leaves the URL in place', async () => {
-        const fetchMock = vi.fn();
-        globalThis.fetch = fetchMock as unknown as typeof fetch;
-
         const op = makeOp({ plugins: { bruno: { template: 'http://169.254.169.254/latest/meta-data' } } });
         const root = makeRoot(join(tmpDir, 'api.ck'), [makeRoute('/users', [op])]);
         const diag = new DiagnosticCollector();
 
         await resolvePluginExtensions([root], tmpDir, diag);
 
-        expect(fetchMock).not.toHaveBeenCalled();
+        expect(getMock).not.toHaveBeenCalled();
         expect(op.pluginExtensions).toEqual({ bruno: { template: 'http://169.254.169.254/latest/meta-data' } });
         expect(diag.getAll().filter(d => d.severity === 'warning')).toHaveLength(1);
-    });
-
-    it('treats a 3xx redirect as a failure (no redirect following)', async () => {
-        globalThis.fetch = vi.fn().mockResolvedValue({
-            ok: false,
-            status: 302,
-            type: 'basic',
-            headers: new Headers(),
-            arrayBuffer: async () => new ArrayBuffer(0),
-        }) as unknown as typeof fetch;
-
-        const op = makeOp({ plugins: { bruno: { template: 'https://example.com/redir' } } });
-        const root = makeRoot(join(tmpDir, 'api.ck'), [makeRoute('/users', [op])]);
-        const diag = new DiagnosticCollector();
-
-        await resolvePluginExtensions([root], tmpDir, diag);
-
-        expect(op.pluginExtensions).toEqual({ bruno: { template: 'https://example.com/redir' } });
-        expect(diag.getAll().filter(d => d.severity === 'warning')).toHaveLength(1);
-    });
-
-    it('rejects a response whose content-length exceeds the cap', async () => {
-        globalThis.fetch = vi.fn().mockResolvedValue({
-            ok: true,
-            status: 200,
-            type: 'basic',
-            headers: new Headers({ 'content-length': String(6 * 1024 * 1024) }),
-            arrayBuffer: async () => new ArrayBuffer(0),
-        }) as unknown as typeof fetch;
-
-        const op = makeOp({ plugins: { bruno: { template: 'https://example.com/big' } } });
-        const root = makeRoot(join(tmpDir, 'api.ck'), [makeRoute('/users', [op])]);
-        const diag = new DiagnosticCollector();
-
-        await resolvePluginExtensions([root], tmpDir, diag);
-
-        expect(op.pluginExtensions).toEqual({ bruno: { template: 'https://example.com/big' } });
-        expect(diag.getAll().filter(d => d.severity === 'warning')).toHaveLength(1);
-    });
-
-    it('rejects a response whose actual body exceeds the cap despite a small content-length', async () => {
-        const bigBody = new Uint8Array(6 * 1024 * 1024);
-        globalThis.fetch = vi.fn().mockResolvedValue({
-            ok: true,
-            status: 200,
-            type: 'basic',
-            headers: new Headers(),
-            arrayBuffer: async () => bigBody.buffer,
-        }) as unknown as typeof fetch;
-
-        const op = makeOp({ plugins: { bruno: { template: 'https://example.com/sneaky' } } });
-        const root = makeRoot(join(tmpDir, 'api.ck'), [makeRoute('/users', [op])]);
-        const diag = new DiagnosticCollector();
-
-        await resolvePluginExtensions([root], tmpDir, diag);
-
-        expect(op.pluginExtensions).toEqual({ bruno: { template: 'https://example.com/sneaky' } });
-        expect(diag.getAll().filter(d => d.severity === 'warning')).toHaveLength(1);
-    });
-
-    it('accepts a normal in-range public response', async () => {
-        globalThis.fetch = vi.fn().mockResolvedValue({
-            ok: true,
-            status: 200,
-            type: 'basic',
-            headers: new Headers({ 'content-length': '4' }),
-            arrayBuffer: async () => new TextEncoder().encode('okay').buffer,
-        }) as unknown as typeof fetch;
-
-        const op = makeOp({ plugins: { bruno: { template: 'https://example.com/ok' } } });
-        const root = makeRoot(join(tmpDir, 'api.ck'), [makeRoute('/users', [op])]);
-        const diag = new DiagnosticCollector();
-
-        await resolvePluginExtensions([root], tmpDir, diag);
-
-        expect(op.pluginExtensions).toEqual({ bruno: { template: 'okay' } });
-        expect(diag.hasErrors()).toBe(false);
     });
 });
