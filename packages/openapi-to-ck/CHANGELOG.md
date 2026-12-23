@@ -1,5 +1,18 @@
 # @contractkit/openapi-to-ck
 
+## 0.13.1
+
+### Patch Changes
+
+- 7700e9f: `import-openapi` keeps every endpoint when two tags reduce to one filename, such as `User Accounts` and `user-accounts`, or any two tags with no ASCII letters. The later file replaced the earlier one; it is now numbered (`user-accounts-2.ck`).
+
+    `import-openapi` and `openapi-to-markdown` exit 1 with a message when the spec is missing, malformed or not an object. They reported success with no files.
+
+- 855cbdc: `import-openapi` warns about a model the generated contracts refer to and never define. Its check of its own output read only errors, and an undefined model is a warning.
+- Updated dependencies [7700e9f]
+- Updated dependencies [02cac0c]
+    - @contractkit/core@0.41.0
+
 ## 0.13.0
 
 ### Minor Changes

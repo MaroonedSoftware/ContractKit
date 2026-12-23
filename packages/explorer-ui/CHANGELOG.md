@@ -1,5 +1,14 @@
 # @contractkit/explorer-ui
 
+## 0.5.18
+
+### Patch Changes
+
+- 02cac0c: Update `glob`, `minimatch` and `@faker-js/faker` to versions without known vulnerabilities.
+- Updated dependencies [7700e9f]
+- Updated dependencies [02cac0c]
+    - @contractkit/core@0.41.0
+
 ## 0.5.17
 
 ### Patch Changes

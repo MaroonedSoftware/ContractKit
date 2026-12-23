@@ -1,5 +1,17 @@
 # @contractkit/vscode-extension
 
+## 0.14.26
+
+### Patch Changes
+
+- 02cac0c: Update `glob`, `minimatch` and `@faker-js/faker` to versions without known vulnerabilities.
+- Updated dependencies [7700e9f]
+- Updated dependencies [02cac0c]
+- Updated dependencies [02cac0c]
+    - @contractkit/core@0.41.0
+    - @contractkit/explorer-ui@0.5.18
+    - @contractkit/prettier-plugin@0.14.21
+
 ## 0.14.25
 
 ### Patch Changes

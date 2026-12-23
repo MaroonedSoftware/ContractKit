@@ -1,5 +1,27 @@
 # @contractkit/contractkit-plugin-typescript
 
+## 0.45.3
+
+### Patch Changes
+
+- 02cac0c: A `services` path is escaped in the generated router and MCP tools. One holding a quote could close the import and add code of its own.
+- 7700e9f: A failed build no longer deletes generated files or marks changed ones as up to date. Plugins deleted stale outputs and saved their incremental manifest before the outcome was known, so with `cache` on, the next good build skipped the affected files and left them stale until `--force`.
+
+    Plugins defer that work with `commitOutputs(ctx, { beforeWrite, afterWrite })`, new in core, over the optional `PluginContext.onCommit`. The CLI runs it only when the build succeeds. A host without `onCommit` gets the old behaviour.
+
+- 7700e9f: Generated SDKs refuse a path parameter of `.` or `..`. Percent-encoding leaves both alone and URL parsers resolve them, so `deleteItem('..')` on `/orgs/acme/items/{id}` sent `DELETE /orgs/acme/`. The call now fails before a request is made.
+
+    The Kotlin SDK also encodes a `/` inside a path parameter. Ktor split on it, so a value could add segments of its own.
+
+- 02cac0c: Plugins no longer delete a file outside the project root when their cache manifest names one. They warn and leave it alone, as the CLI does for its own orphans. The cleanup is shared, as `deleteStaleOutputs` in core.
+- 7700e9f: A date or time format holding a quoted literal, such as `date(format="yyyy'M'MM")`, no longer breaks the generated schemas, revivers and SDK client.
+
+    A request with several content types whose bodies are inline objects now generates a router that compiles. Each schema is bound to a const, since `z.infer<typeof …>` cannot take a call.
+
+- Updated dependencies [7700e9f]
+- Updated dependencies [02cac0c]
+    - @contractkit/core@0.41.0
+
 ## 0.45.2
 
 ### Patch Changes
