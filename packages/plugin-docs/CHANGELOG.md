@@ -1,5 +1,13 @@
 # @contractkit/plugin-docs
 
+## 0.11.1
+
+### Patch Changes
+
+- Updated dependencies [7700e9f]
+- Updated dependencies [02cac0c]
+    - @contractkit/core@0.41.0
+
 ## 0.11.0
 
 ### Minor Changes

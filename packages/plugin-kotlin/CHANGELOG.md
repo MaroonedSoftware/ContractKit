@@ -1,5 +1,22 @@
 # @contractkit/plugin-kotlin
 
+## 0.3.6
+
+### Patch Changes
+
+- 7700e9f: A failed build no longer deletes generated files or marks changed ones as up to date. Plugins deleted stale outputs and saved their incremental manifest before the outcome was known, so with `cache` on, the next good build skipped the affected files and left them stale until `--force`.
+
+    Plugins defer that work with `commitOutputs(ctx, { beforeWrite, afterWrite })`, new in core, over the optional `PluginContext.onCommit`. The CLI runs it only when the build succeeds. A host without `onCommit` gets the old behaviour.
+
+- 7700e9f: Generated SDKs refuse a path parameter of `.` or `..`. Percent-encoding leaves both alone and URL parsers resolve them, so `deleteItem('..')` on `/orgs/acme/items/{id}` sent `DELETE /orgs/acme/`. The call now fails before a request is made.
+
+    The Kotlin SDK also encodes a `/` inside a path parameter. Ktor split on it, so a value could add segments of its own.
+
+- 02cac0c: Plugins no longer delete a file outside the project root when their cache manifest names one. They warn and leave it alone, as the CLI does for its own orphans. The cleanup is shared, as `deleteStaleOutputs` in core.
+- Updated dependencies [7700e9f]
+- Updated dependencies [02cac0c]
+    - @contractkit/core@0.41.0
+
 ## 0.3.5
 
 ### Patch Changes

@@ -1,5 +1,35 @@
 # @contractkit/cli
 
+## 0.14.0
+
+### Minor Changes
+
+- 855cbdc: `rootDir` resolves against the config file's directory instead of the current one, so `contractkit` works from a subfolder. If you pass `--config` a file in another directory and relied on the current directory as the root, set `rootDir` to point there.
+
+    A `contractkit.config.json` that is not valid JSON is an error. It was skipped, and the CLI printed its help text as if there were no config.
+
+### Patch Changes
+
+- 7700e9f: A failed build no longer deletes generated files or marks changed ones as up to date. Plugins deleted stale outputs and saved their incremental manifest before the outcome was known, so with `cache` on, the next good build skipped the affected files and left them stale until `--force`.
+
+    Plugins defer that work with `commitOutputs(ctx, { beforeWrite, afterWrite })`, new in core, over the optional `PluginContext.onCommit`. The CLI runs it only when the build succeeds. A host without `onCommit` gets the old behaviour.
+
+- 7700e9f: `import-openapi` keeps every endpoint when two tags reduce to one filename, such as `User Accounts` and `user-accounts`, or any two tags with no ASCII letters. The later file replaced the earlier one; it is now numbered (`user-accounts-2.ck`).
+
+    `import-openapi` and `openapi-to-markdown` exit 1 with a message when the spec is missing, malformed or not an object. They reported success with no files.
+
+- 02cac0c: Update `glob`, `minimatch` and `@faker-js/faker` to versions without known vulnerabilities.
+- 02cac0c: The guard on `http://` plugin extension URLs blocks an IPv4 address written inside an IPv6 one. `http://[::ffff:169.254.169.254]/` passed it, since the URL parser rewrites that to a hex form. It also blocks `100.64.0.0/10` and the other ranges that are not public.
+- 0db57a6: A plugin extension URL connects only to the addresses that were checked. The host was looked up once for the check and again for the request, so a DNS server could answer the second with a private address.
+- 855cbdc: Watch mode runs one build at a time and keeps watching after a build that throws. A `file://` plugin extension that points at a directory is a warning instead of a crash.
+- Updated dependencies [7700e9f]
+- Updated dependencies [7700e9f]
+- Updated dependencies [855cbdc]
+- Updated dependencies [02cac0c]
+    - @contractkit/core@0.41.0
+    - @contractkit/openapi-to-ck@0.13.1
+    - @contractkit/plugin-docs@0.11.1
+
 ## 0.13.0
 
 ### Minor Changes
