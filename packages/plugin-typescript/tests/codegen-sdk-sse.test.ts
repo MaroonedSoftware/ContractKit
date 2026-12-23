@@ -39,7 +39,7 @@ describe('streaming client methods', () => {
     it('imports the streaming runtime from the shared options file, and nothing it does not use', () => {
         const out = generateSdk(streamRoot(), SHARED);
         expect(out).toContain("import type { SdkFetch, SseEventStream, SseRequestOptions } from './sdk-options.js';");
-        expect(out).toContain("import { parseSse, sseRequestHeaders } from './sdk-options.js';");
+        expect(out).toContain("import { parseSse, sseRequestHeaders, encodePathParam } from './sdk-options.js';");
         expect(out).not.toContain('parseJson');
         expect(out).not.toContain('bigIntReviver');
     });
@@ -52,7 +52,7 @@ describe('streaming client methods', () => {
     it('revives bigint fields in each event when the event type carries one', () => {
         const out = generateSdk(streamRoot(), { ...SHARED, modelsWithBigInt: new Set(['ChatEvent']) });
         expect(out).toContain('return parseSse<ChatEvent>(result, data => JSON.parse(data, bigIntReviver) as ChatEvent);');
-        expect(out).toContain("import { parseSse, sseRequestHeaders, bigIntReviver } from './sdk-options.js';");
+        expect(out).toContain("import { parseSse, sseRequestHeaders, bigIntReviver, encodePathParam } from './sdk-options.js';");
     });
 
     it('declares the streaming runtime inline when there is no shared options file', () => {
@@ -76,7 +76,7 @@ describe('streaming client methods', () => {
             sdkOptionsPath: '/x/sdk-options.ts',
         });
         expect(out).toContain("import type { SdkFetch, SseEventStream, SseRequestOptions } from '../sdk-options.js';");
-        expect(out).toContain("import { parseSse, sseRequestHeaders } from '../sdk-options.js';");
+        expect(out).toContain("import { parseSse, sseRequestHeaders, encodePathParam } from '../sdk-options.js';");
     });
 });
 

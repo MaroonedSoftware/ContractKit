@@ -130,6 +130,9 @@ const GENERATOR_HANDLER_LOCALS = [
     'streamEvents',
 ] as const;
 
+/** The local a request body's schema is bound to when a handler dispatches on several content types. */
+const bodySchemaLocal = (index: number) => `__bodySchema${index}`;
+
 /**
  * Local identifier for each inline path parameter, keyed by its declared name.
  *
@@ -419,7 +422,7 @@ export function generateOp(root: OpRootNode, options: OpCodegenOptions = {}): st
     // code does not trip `noUnusedLocals` in the consuming project.
     for (const svc of services.filter(uses)) {
         const modulePath = root.services?.[svc] ?? root.meta[svc] ?? deriveModulePath(svc, options.servicePathTemplate);
-        body.push(`import { ${svc} } from '${modulePath}';`);
+        body.push(`import { ${svc} } from '${escapeSingleQuoted(modulePath)}';`);
     }
 
     // A model's response serializer lives in its types file, so it is imported beside the model.
@@ -574,26 +577,27 @@ function generateHandler(route: OpRouteNode, op: OpOperationNode, root: OpRootNo
             lines.push('');
         } else {
             // Different body types per MIME — dispatch on Content-Type
-            const annotation = bodies
-                .map(b =>
-                    b.contentType === 'multipart/form-data'
-                        ? 'MultipartBody'
-                        : `z.infer<typeof ${renderInputType(b.bodyType, modelsWithInput, undefined, undefined, options.models)}>`,
-                )
-                .join(' | ');
+            // `typeof` takes a name, not a call, so a schema that is not already a named contract is
+            // bound to a const first.
+            const schemas = bodies.map((b, i) => {
+                if (b.contentType === 'multipart/form-data') return undefined;
+                const expr = renderInputType(b.bodyType, modelsWithInput, undefined, undefined, options.models);
+                if (isValidIdentifier(expr)) return expr;
+                lines.push(`    const ${bodySchemaLocal(i)} = ${expr};`);
+                return bodySchemaLocal(i);
+            });
+            const annotation = schemas.map(schema => (schema === undefined ? 'MultipartBody' : `z.infer<typeof ${schema}>`)).join(' | ');
             lines.push(`    let body!: ${annotation};`);
             lines.push(`    switch (${framework.request.contentType}) {`);
-            for (const b of bodies) {
+            bodies.forEach((b, i) => {
                 lines.push(`        case '${b.contentType}':`);
-                if (b.contentType === 'multipart/form-data') {
+                if (schemas[i] === undefined) {
                     lines.push(`            body = ${framework.request.parsedBody} as MultipartBody;`);
                 } else {
-                    lines.push(
-                        `            body = await parseAndValidate(${framework.request.parsedBody}, ${renderInputType(b.bodyType, modelsWithInput, undefined, undefined, options.models)});`,
-                    );
+                    lines.push(`            body = await parseAndValidate(${framework.request.parsedBody}, ${schemas[i]});`);
                 }
                 lines.push(`            break;`);
-            }
+            });
             lines.push(`    }`);
             lines.push('');
         }

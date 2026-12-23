@@ -1,6 +1,8 @@
+import ts from 'typescript';
 import { generateContract, renderType } from '../src/codegen-contract.js';
 import { generatePlainTypes } from '../src/codegen-plain-types.js';
 import { generateOp } from '../src/codegen-operation.js';
+import { generateMcpFile } from '../src/codegen-mcp.js';
 import { renderTsType, escapeJsDocLines, escapeSingleQuoted } from '../src/ts-render.js';
 import { computeOpOutPath, computeSdkOutPath, computeSdkTypeOutPath, computeSdkAreaClientOutPath } from '../src/path-utils.js';
 import { field, model, contractRoot, enumType, scalarType, opRoot, opRoute, opOperation, opResponse, loc } from './helpers.js';
@@ -91,9 +93,7 @@ describe('signature escaping (server codegen)', () => {
     });
 
     it('escapes single quotes in signature and policy', () => {
-        const root = opRoot([
-            opRoute('/x', [opOperation('get', { signature: "sig'v", signaturePolicy: "pol'y", responses: [opResponse(200)] })]),
-        ]);
+        const root = opRoot([opRoute('/x', [opOperation('get', { signature: "sig'v", signaturePolicy: "pol'y", responses: [opResponse(200)] })])]);
         const out = generateOp(root);
         expect(out).toContain("requireSignature('sig\\'v', { policy: 'pol\\'y' })");
     });
@@ -145,5 +145,71 @@ describe('path traversal containment', () => {
             area: 'billing',
         });
         expect(p).toBe('/project/out/billing/a.ts');
+    });
+});
+
+// ─── Quoted literals in a date or time format ───────────────────────────────
+
+describe('a format holding a quoted literal', () => {
+    // `'` is how luxon marks literal text, so these are ordinary formats.
+    const fields = [field('month', scalarType('date', { format: "yyyy'M'MM" })), field('at', scalarType('time', { format: "HH'h'mm" }))];
+    const syntaxErrors = (source: string) =>
+        ts
+            .transpileModule(source, { reportDiagnostics: true, compilerOptions: { target: ts.ScriptTarget.ES2022 } })
+            .diagnostics?.map(d => d.messageText);
+
+    it.each([
+        ['Zod schema', () => generateContract(contractRoot([model('Report', fields)]))],
+        [
+            'SDK revivers',
+            () => generatePlainTypes(contractRoot([model('Report', fields)]), { emitRevivers: true, modelsWithDecimal: new Set(['Report']) }),
+        ],
+    ])('escapes it in the %s', (_name, generate) => {
+        const out = generate();
+        expect(syntaxErrors(out)).toEqual([]);
+        expect(out).toContain("'yyyy\\'M\\'MM'");
+        expect(out).toContain("'HH\\'h\\'mm'");
+    });
+});
+
+// ─── Inline bodies per content type ─────────────────────────────────────────
+
+describe('a request whose content types have different inline bodies', () => {
+    it('names each schema, since `typeof` cannot take a call', () => {
+        const inline = (name: string) => ({ kind: 'inlineObject' as const, fields: [field(name, scalarType('string'))] });
+        const op = opOperation('post', {
+            request: {
+                bodies: [
+                    { contentType: 'application/json', bodyType: inline('a') },
+                    { contentType: 'application/vnd.x+json', bodyType: inline('b') },
+                ],
+            },
+            responses: [opResponse(204)],
+        });
+        const out = generateOp(opRoot([opRoute('/x', [op])]));
+        expect(out).toContain('let body!: z.infer<typeof __bodySchema0> | z.infer<typeof __bodySchema1>;');
+        expect(out).toContain('body = await parseAndValidate(ctx.parsedBody, __bodySchema1);');
+        expect(ts.transpileModule(out, { reportDiagnostics: true }).diagnostics).toEqual([]);
+    });
+});
+
+// ─── Service module paths ───────────────────────────────────────────────────
+
+describe('a service path that closes the import it is written into', () => {
+    const path = "./s.js'; globalThis.pwned = true; import './t.js";
+    const root = {
+        ...opRoot([opRoute('/x', [opOperation('get', { service: 'XService.get', mcp: true, responses: [opResponse(204)] })])]),
+        services: { XService: path },
+    };
+
+    it.each([
+        ['router', () => generateOp(root)],
+        ['MCP tools', () => generateMcpFile(root)],
+    ])('stays one module specifier in the %s', (_name, generate) => {
+        const file = ts.createSourceFile('x.ts', generate(), ts.ScriptTarget.ES2022);
+        const specifiers = file.statements.filter(ts.isImportDeclaration).map(d => (d.moduleSpecifier as ts.StringLiteral).text);
+        expect(specifiers).toContain(path);
+        const injected = file.statements.filter(s => ts.isExpressionStatement(s) && s.getText(file).includes('pwned'));
+        expect(injected).toEqual([]);
     });
 });

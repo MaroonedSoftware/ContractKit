@@ -1,5 +1,5 @@
 import type { SdkFetch } from '../sdk-options.js';
-import { bigIntReplacer, parseJsonWithBigInt as parseJson, buildQueryString, buildHeaders, readContentType, parseBigIntHeader } from '../sdk-options.js';
+import { bigIntReplacer, parseJsonWithBigInt as parseJson, buildQueryString, buildHeaders, readContentType, parseBigIntHeader, encodePathParam } from '../sdk-options.js';
 import type { Folder, Instrument, LedgerOutput, LedgerWireInput, Named, Rating, Shared, SharedInput, StampedOutput, StampedWireInput, Tally, TokenOutput, TokenWireInput } from '../types/kitchen.types.js';
 import { reviveFolder, reviveLedgerOutput, reviveStampedOutput } from '../types/kitchen.types.js';
 import { DateTime } from 'luxon';
@@ -16,7 +16,7 @@ export class KitchenClient {
         | { status: 404; contentType: 'application/json'; data: Shared }
     > {
         const qs = buildQueryString(query);
-        const result = await this.fetch(`/folders/${encodeURIComponent(folderId)}${qs}`, {
+        const result = await this.fetch(`/folders/${encodePathParam(folderId)}${qs}`, {
             method: 'GET',
             headers: buildHeaders(customHeaders),
             expectStatuses: [404],
@@ -38,7 +38,7 @@ export class KitchenClient {
 
     /** @description a method name that is a keyword in the target languages */
     async import(folderId: string, body: SharedInput): Promise<Instrument> {
-        const result = await this.fetch(`/folders/${encodeURIComponent(folderId)}`, {
+        const result = await this.fetch(`/folders/${encodePathParam(folderId)}`, {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(body, bigIntReplacer),
@@ -48,7 +48,7 @@ export class KitchenClient {
 
     /** @description the one verb with no HttpMethod static of its own on every C# target framework */
     async touchFolder(folderId: string, body: Named): Promise<Folder> {
-        const result = await this.fetch(`/folders/${encodeURIComponent(folderId)}`, {
+        const result = await this.fetch(`/folders/${encodePathParam(folderId)}`, {
             method: 'PATCH',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(body, bigIntReplacer),
@@ -93,7 +93,7 @@ export class KitchenClient {
         | { contentType: 'application/json'; data: Folder; headers: { xExportId: string; xRows?: number } }
         | { contentType: 'text/csv'; data: string; headers: { xExportId: string; xRows?: number } }
     > {
-        const result = await this.fetch(`/folders/${encodeURIComponent(folderId)}/export`, { method: 'GET' });
+        const result = await this.fetch(`/folders/${encodePathParam(folderId)}/export`, { method: 'GET' });
         switch (readContentType(result)) {
             case 'text/csv':
                 return { contentType: 'text/csv', data: await result.text(), headers: { xExportId: result.headers.get('x-export-id')!, xRows: result.headers.get('x-rows') === null ? undefined : Number(result.headers.get('x-rows')) } };

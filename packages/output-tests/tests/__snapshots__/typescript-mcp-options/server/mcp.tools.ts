@@ -3,6 +3,7 @@ import { McpToolHandlerMap } from '@maroonedsoftware/mcp';
 import { registerBillingMcpTools, registerBillingMcpCatalog, registerBillingMcpToolClasses } from './billing.mcp.js';
 import { registerHyphenatedMcpTools, registerHyphenatedMcpCatalog, registerHyphenatedMcpToolClasses } from './hyphenated.mcp.js';
 import { registerKitchenMcpCatalog, registerKitchenMcpToolClasses } from './kitchen.mcp.js';
+import { registerQuotingMcpCatalog, registerQuotingMcpToolClasses } from './quoting.mcp.js';
 import { registerReservedMcpTools, registerReservedMcpCatalog, registerReservedMcpToolClasses } from './reserved.mcp.js';
 import { registerSimpleMcpCatalog, registerSimpleMcpToolClasses } from './simple.mcp.js';
 
@@ -44,6 +45,7 @@ export function registerMcpCatalog(container: Container): McpToolCatalog {
     registerBillingMcpCatalog(map, container);
     registerHyphenatedMcpCatalog(map, container);
     registerKitchenMcpCatalog(map, container);
+    registerQuotingMcpCatalog(map, container);
     registerReservedMcpCatalog(map, container);
     registerSimpleMcpCatalog(map, container);
     return map;
@@ -60,6 +62,7 @@ export function registerMcpToolClasses(registry: Registry): void {
     registerBillingMcpToolClasses(registry);
     registerHyphenatedMcpToolClasses(registry);
     registerKitchenMcpToolClasses(registry);
+    registerQuotingMcpToolClasses(registry);
     registerReservedMcpToolClasses(registry);
     registerSimpleMcpToolClasses(registry);
 }

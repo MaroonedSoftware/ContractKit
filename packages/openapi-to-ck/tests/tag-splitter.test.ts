@@ -46,6 +46,25 @@ describe('splitByTag', () => {
         expect(result.get('shared.ck')!.models.some(m => m.name === 'Pagination')).toBe(true);
     });
 
+    it('keeps every route when several tags reduce to one filename', () => {
+        const tags = ['User Accounts', 'user-accounts', 'ユーザー', '注文'];
+        const routes = tags.map((_, i) => opRoute(`/r${i}`, [opOperation('get', { responses: [opResponse(200)] })]));
+        const result = splitByTag([], routes, new Map(routes.map((r, i) => [r, tags[i]!])));
+
+        expect([...result.keys()]).toEqual(['user-accounts.ck', 'user-accounts-2.ck', 'default.ck', 'default-2.ck']);
+        expect([...result.values()].flatMap(root => root.routes)).toEqual(routes);
+        expect([...result.values()].map(root => root.meta.area)).toEqual(tags);
+        for (const [filename, root] of result) expect(root.file).toBe(filename);
+    });
+
+    it('does not let a tag named "Shared" replace the shared models', () => {
+        const orphan = model('Config', [field('key', scalarType('string'))]);
+        const route = opRoute('/s', [opOperation('get', { responses: [opResponse(200)] })]);
+        const result = splitByTag([orphan], [route], new Map([[route, 'Shared']]));
+        expect([...result.values()].flatMap(root => root.routes)).toEqual([route]);
+        expect([...result.values()].flatMap(root => root.models)).toEqual([orphan]);
+    });
+
     it('puts orphan models in shared.ck', () => {
         const orphan = model('Config', [field('key', scalarType('string'))]);
         const result = splitByTag([orphan], [], new Map());

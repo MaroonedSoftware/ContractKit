@@ -41,7 +41,7 @@
         "@contractkit/core": "workspace:*",
         "@contractkit/openapi-to-ck": "workspace:*",
         "@contractkit/plugin-docs": "workspace:*",
-        "glob": "^13.0.6"
+        "glob": "^15.0.9"
     },
     "peerDependencies": {
         "prettier": ">=3.0.0"

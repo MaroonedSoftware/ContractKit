@@ -4,6 +4,7 @@ from ._enums import UNKNOWN, UnknownValue
 from ._client_billing import BillingClient
 from ._client_hyphenated import HyphenatedClient
 from ._client_kitchen import KitchenClient
+from ._client_quoting import QuotingClient
 from ._client_reserved import ReservedClient
 from ._client_simple import SimpleClient
 from ._client_stream import StreamClient
@@ -15,8 +16,19 @@ class Sdk(BaseClient):
         self.billing = BillingClient(base_url, headers)
         self.hyphenated = HyphenatedClient(base_url, headers)
         self.kitchen = KitchenClient(base_url, headers)
+        self.quoting = QuotingClient(base_url, headers)
         self.reserved = ReservedClient(base_url, headers)
         self.simple = SimpleClient(base_url, headers)
         self.stream = StreamClient(base_url, headers)
 
-__all__ = ["BaseClient", "SdkError", "UNKNOWN", "UnknownValue", "Sdk", "BillingClient", "HyphenatedClient", "KitchenClient", "ReservedClient", "SimpleClient", "StreamClient"]
+    async def _close(self) -> None:
+        await super()._close()
+        await self.billing._close()
+        await self.hyphenated._close()
+        await self.kitchen._close()
+        await self.quoting._close()
+        await self.reserved._close()
+        await self.simple._close()
+        await self.stream._close()
+
+__all__ = ["BaseClient", "SdkError", "UNKNOWN", "UnknownValue", "Sdk", "BillingClient", "HyphenatedClient", "KitchenClient", "QuotingClient", "ReservedClient", "SimpleClient", "StreamClient"]

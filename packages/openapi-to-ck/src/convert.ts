@@ -109,12 +109,11 @@ function checkGeneratedFiles(files: Map<string, string>, warnings: WarningCollec
     const diag = new DiagnosticCollector();
     const roots = [];
     for (const [filename, text] of files) {
-        const before = diag.getAll().length;
-        const root = parseCk(text, filename, diag);
-        if (diag.getAll().length === before) roots.push(root);
+        roots.push(parseCk(text, filename, diag));
     }
+    const parsed = !diag.hasErrors();
 
-    if (roots.length === files.size) {
+    if (parsed) {
         const decomposed = roots.map(decomposeCk);
         validateRefs(
             decomposed.map(d => d.contract),
@@ -124,36 +123,61 @@ function checkGeneratedFiles(files: Map<string, string>, warnings: WarningCollec
     }
 
     for (const d of diag.getAll()) {
-        if (d.severity !== 'error') continue;
-        warnings.warn(d.file, `generated .ck is not valid (line ${d.line}): ${d.message}`);
+        // An undefined model is only a warning in a build, where the contract may be on its way. Here
+        // the files are all there will be, so it means the spec, or this converter, left one out.
+        const problem = d.severity === 'error' ? 'is not valid' : 'may not work as written';
+        warnings.warn(d.file, `generated .ck ${problem} (line ${d.line}): ${d.message}`);
     }
 }
 
 // ─── Input Parsing ────────────────────────────────────────────────────────
 
+/**
+ * Read the spec from a parsed document, a file path, or JSON/YAML text.
+ *
+ * @throws When a named file cannot be read, or the text is not a JSON or YAML mapping. A path that
+ *   does not exist is itself valid YAML (a plain string), so without the mapping check a typo in the
+ *   path converts "successfully" to zero files.
+ */
 async function parseInput(input: string | Record<string, unknown>): Promise<Record<string, unknown>> {
     // Already a parsed object
     if (typeof input === 'object') {
         return input;
     }
 
-    // Try as a file path first
+    let content: string;
+    let readError: Error | undefined;
     try {
-        const content = readFileSync(input, 'utf-8');
-        return parseJsonOrYaml(content);
-    } catch {
-        // Not a file path — try parsing as JSON/YAML string
-        return parseJsonOrYaml(input);
+        content = readFileSync(input, 'utf-8');
+    } catch (err) {
+        // Not a readable file, so take the input as the document itself
+        content = input;
+        readError = err as Error;
     }
+
+    const source = readError ? 'the OpenAPI document' : input;
+    let doc: unknown;
+    try {
+        doc = parseJsonOrYaml(content);
+    } catch (err) {
+        throw new Error(`Failed to parse ${source}: ${(err as Error).message}`, { cause: err });
+    }
+    if (doc !== null && typeof doc === 'object' && !Array.isArray(doc)) return doc as Record<string, unknown>;
+
+    // A single line that is no document was meant as a path.
+    if (readError && !input.trim().includes('\n')) {
+        throw new Error(`Failed to read OpenAPI spec: ${readError.message}`, { cause: readError });
+    }
+    throw new Error(`Failed to parse ${source}: expected a JSON or YAML object at the top level`);
 }
 
-function parseJsonOrYaml(content: string): Record<string, unknown> {
+function parseJsonOrYaml(content: string): unknown {
     // Try JSON first (faster)
     try {
-        return JSON.parse(content) as Record<string, unknown>;
+        return JSON.parse(content);
     } catch {
         // Fall back to YAML
-        return parseYaml(content) as Record<string, unknown>;
+        return parseYaml(content);
     }
 }
 

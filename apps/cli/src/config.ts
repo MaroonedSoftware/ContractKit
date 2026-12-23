@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { resolve, dirname, join } from 'node:path';
 import { DEFAULT_CACHE_DIR } from './cache.js';
 import { homedir } from 'node:os';
@@ -54,34 +54,35 @@ const CONFIG_FILENAME = 'contractkit.config.json';
  * paths in the config). When no config is found anywhere on the path, returns an empty
  * config rooted at `startDir`.
  *
- * @throws if `configPath` is provided but the file cannot be read or parsed.
+ * @throws if `configPath` is provided but cannot be read, or if the config found, either way, is not
+ *   a JSON object. A config with a typo is not skipped: the CLI would carry on as if there were none.
  */
 export function loadConfig(configPath?: string, startDir: string = process.cwd()): { config: DslConfig; configDir: string } {
     if (configPath) {
         const resolved = resolve(configPath);
-        try {
-            const text = readFileSync(resolved, 'utf-8');
-            return { config: JSON.parse(text) as DslConfig, configDir: dirname(resolved) };
-        } catch (err) {
-            throw new Error(`Failed to load config from ${resolved}: ${(err as Error).message}`, { cause: err });
-        }
+        return { config: readConfig(resolved), configDir: dirname(resolved) };
     }
 
     let dir = resolve(startDir);
     while (true) {
         const candidate = join(dir, CONFIG_FILENAME);
-        try {
-            const text = readFileSync(candidate, 'utf-8');
-            return { config: JSON.parse(text) as DslConfig, configDir: dir };
-        } catch {
-            // File not found or invalid -- walk up
-        }
+        if (existsSync(candidate)) return { config: readConfig(candidate), configDir: dir };
         const parent = dirname(dir);
         if (parent === dir) break;
         dir = parent;
     }
 
     return { config: {}, configDir: resolve(startDir) };
+}
+
+function readConfig(path: string): DslConfig {
+    try {
+        const config: unknown = JSON.parse(readFileSync(path, 'utf-8'));
+        if (config === null || typeof config !== 'object' || Array.isArray(config)) throw new Error('expected a JSON object');
+        return config as DslConfig;
+    } catch (err) {
+        throw new Error(`Failed to load config from ${path}: ${(err as Error).message}`, { cause: err });
+    }
 }
 
 /** Fully resolved configuration: file values merged with CLI flags, paths absolutized, plugins normalized. */
@@ -105,14 +106,12 @@ function normalizePlugins(plugins: PluginsConfig | undefined): PluginEntry[] {
  * Merge a parsed {@link DslConfig} with CLI flags into a fully resolved configuration.
  *
  * Normalizes `cache` (boolean | string), expands a leading `~` in `rootDir`, resolves
- * `rootDir` to an absolute path, and converts the record-shaped `plugins` block into
+ * `rootDir` against the config file's directory, and converts the record-shaped `plugins` block into
  * an ordered `PluginEntry[]`.
  */
 export function mergeConfig(config: DslConfig, cliArgs: { watch: boolean; force: boolean }, configDir: string = process.cwd()): ResolvedConfig {
     const cache: ResolvedCacheConfig =
-        typeof config.cache === 'string'
-            ? { enabled: true, dir: config.cache }
-            : { enabled: config.cache === true, dir: DEFAULT_CACHE_DIR };
+        typeof config.cache === 'string' ? { enabled: true, dir: config.cache } : { enabled: config.cache === true, dir: DEFAULT_CACHE_DIR };
 
     let rootDir = config.rootDir ?? '.';
     if (rootDir.startsWith('~')) {
@@ -121,7 +120,7 @@ export function mergeConfig(config: DslConfig, cliArgs: { watch: boolean; force:
 
     return {
         patterns: config.patterns ?? [],
-        rootDir: resolve(rootDir),
+        rootDir: resolve(configDir, rootDir),
         cache,
         watch: cliArgs.watch,
         force: cliArgs.force,

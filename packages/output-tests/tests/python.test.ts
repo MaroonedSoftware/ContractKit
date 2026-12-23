@@ -22,11 +22,15 @@ const hasPython3 = spawnSync('python3', ['--version']).status === 0;
 
 /**
  * An interpreter that can type-check and import the SDK: Python 3.11 or later (the SDK uses
- * `typing.NotRequired`) with mypy, pydantic and httpx installed. CI has none of them, so the checks
- * that need one are skipped there. Point `CK_TEST_PYTHON` at a virtualenv's `python` to run them.
+ * `typing.NotRequired`) with the packages in `requirements.txt`. The checks that need one are skipped
+ * without it, except in CI, which installs it. Point `CK_TEST_PYTHON` at a virtualenv's `python` to
+ * run them.
  */
 const sdkPython = process.env.CK_TEST_PYTHON ?? 'python3';
 const canRunSdk = spawnSync(sdkPython, ['-c', 'import sys, mypy, pydantic, httpx; sys.exit(sys.version_info < (3, 11))']).status === 0;
+if (!canRunSdk && process.env.CI) {
+    throw new Error(`${sdkPython} is not Python 3.11+ with requirements.txt installed, so CI would skip the Python SDK checks.`);
+}
 
 const { files } = await buildOnce();
 
@@ -138,6 +142,54 @@ describe.skipIf(!canRunSdk)('generated Python, with Pydantic installed', () => {
         expect(report.written).toBe('"0.00000001"');
         expect(report.query).toEqual({ a: '0.00000001', b: ['100'] });
         expect(report.path).toBe('0.00000001');
+    });
+
+    it('refuses a path parameter that httpx would resolve to another URL', () => {
+        const script = [
+            'import asyncio, json',
+            'import httpx',
+            'from pysdk._client_quoting import QuotingClient',
+            'seen = []',
+            'def handler(request):',
+            '    seen.append(request.url.raw_path.decode())',
+            '    return httpx.Response(204)',
+            'async def calls():',
+            '    client = QuotingClient("http://test")',
+            '    client._http = httpx.AsyncClient(transport=httpx.MockTransport(handler))',
+            '    refused = []',
+            '    for value in [".", "..", "...", "a/../b"]:',
+            '        try:',
+            '            await client.put_report(value, {"title": "t"})',
+            '        except ValueError:',
+            '            refused.append(value)',
+            '    return refused',
+            'print(json.dumps({"refused": asyncio.run(calls()), "seen": seen}))',
+        ].join('\n');
+        const result = spawnSync(sdkPython, ['-c', script], { cwd: dir, encoding: 'utf-8' });
+        expect(result.stderr).toBe('');
+        expect(JSON.parse(result.stdout)).toEqual({ refused: ['.', '..'], seen: ['/reports/...', '/reports/a%2F..%2Fb'] });
+    });
+
+    it('closes the HTTP client of every area with the SDK', () => {
+        const script = [
+            'import asyncio, json',
+            'from pysdk import Sdk',
+            'from pysdk._base_client import BaseClient',
+            'def clients(sdk):',
+            '    return [sdk, *(value for value in vars(sdk).values() if isinstance(value, BaseClient))]',
+            'async def calls():',
+            '    async with Sdk("http://test") as managed:',
+            '        before = [c._http.is_closed for c in clients(managed)]',
+            '    manual = Sdk("http://test")',
+            '    await manual.aclose()',
+            '    return len(before), any(before), all(c._http.is_closed for sdk in (managed, manual) for c in clients(sdk))',
+            'print(json.dumps(asyncio.run(calls())))',
+        ].join('\n');
+        const result = spawnSync(sdkPython, ['-c', script], { cwd: dir, encoding: 'utf-8' });
+        expect(result.stderr).toBe('');
+        const [count, closedBefore, closedAfter] = JSON.parse(result.stdout) as [number, boolean, boolean];
+        expect(count).toBeGreaterThan(2);
+        expect([closedBefore, closedAfter]).toEqual([false, true]);
     });
 
     it('reads an enum value it does not know as UNKNOWN, and refuses to send UNKNOWN', () => {

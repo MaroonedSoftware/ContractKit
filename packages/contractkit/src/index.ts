@@ -13,6 +13,7 @@ export * from './apply-variable-substitution.js';
 export * from './validate-refs.js';
 export * from './validate-project.js';
 export * from './plugin.js';
+export * from './stale-outputs.js';
 export * from './content-type.js';
 export * from './decimal-pattern.js';
 export * from './regex-anchor.js';

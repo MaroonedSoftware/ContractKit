@@ -73,5 +73,10 @@ docs/api-reference/models/kitchen/stamped.md
 docs/api-reference/models/kitchen/tally.md
 docs/api-reference/models/kitchen/token.md
 docs/api-reference/models/note.md
+docs/api-reference/models/quoting/_category_.json
+docs/api-reference/models/quoting/report.md
 docs/api-reference/models/seat-ref.md
 docs/api-reference/models/seat.md
+docs/api-reference/quoting/_category_.json
+docs/api-reference/quoting/get-report.md
+docs/api-reference/quoting/put-report.md

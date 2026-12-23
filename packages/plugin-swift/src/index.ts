@@ -1,5 +1,5 @@
-import { dirname, join, resolve } from 'node:path';
-import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, rmdirSync, writeFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import type {
     ContractKitPlugin,
     ContractRootNode,
@@ -16,6 +16,8 @@ import {
     buildModelIndex,
     collectTransitiveModelRefs,
     collectTypeRefs,
+    commitOutputs,
+    deleteStaleOutputs,
     emptyIncrementalManifest,
     hashFingerprint,
     parseIncrementalManifest,
@@ -58,7 +60,7 @@ export interface SwiftSdkPluginConfig {
  * per-file fingerprint, so a plugin upgrade forces full regeneration even when no `.ck` file
  * has changed.
  */
-export const SWIFT_CODEGEN_VERSION = '3';
+export const SWIFT_CODEGEN_VERSION = '4';
 
 const CACHE_MANIFEST_FILENAME = 'swift-manifest.json';
 const DEFAULT_BASE_DIR = 'swift-sdk';
@@ -318,13 +320,14 @@ async function runSwiftCodegen(
         fileExists: relPath => existsSync(resolve(outDir, relPath)),
     });
 
-    deleteStalePaths(outDir, result.deletedPaths);
-
     for (const { relativePath, content, ifAbsent } of result.filesToWrite) {
         ctx.emitFile(resolve(outDir, relativePath), content, ifAbsent ? { ifAbsent: true } : undefined);
     }
 
-    writeManifest(manifestPath, result.manifest);
+    commitOutputs(ctx, {
+        beforeWrite: () => deleteStaleOutputs({ rootDir: ctx.rootDir, outDir, paths: result.deletedPaths, warn: ctx.warn }),
+        afterWrite: () => writeManifest(manifestPath, result.manifest),
+    });
 }
 
 /** Every model name an operations file names, transitively, so the client's inputs are covered. */
@@ -381,37 +384,5 @@ function writeManifest(manifestPath: string, manifest: IncrementalManifest): voi
         writeFileSync(manifestPath, serializeIncrementalManifest(manifest), 'utf-8');
     } catch {
         // best-effort
-    }
-}
-
-/**
- * Delete paths from the prior manifest that aren't produced this run, then prune the directories
- * they leave empty. The output tree is nested (`Models/`, `Clients/`, `Runtime/`), so a renamed
- * `.ck` file would otherwise leave an empty directory behind.
- */
-function deleteStalePaths(outDir: string, relPaths: string[]): void {
-    if (relPaths.length === 0) return;
-    const removedDirs = new Set<string>();
-    for (const rel of relPaths) {
-        const abs = resolve(outDir, rel);
-        if (existsSync(abs)) {
-            rmSync(abs, { force: true });
-            removedDirs.add(join(abs, '..'));
-        }
-    }
-    for (const dir of removedDirs) {
-        let current = dir;
-        while (current.startsWith(outDir) && current !== outDir) {
-            try {
-                if (readdirSync(current).length === 0) {
-                    rmdirSync(current);
-                    current = join(current, '..');
-                } else {
-                    break;
-                }
-            } catch {
-                break;
-            }
-        }
     }
 }

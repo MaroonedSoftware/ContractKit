@@ -1,0 +1,27 @@
+info:
+  name: "/reports/{reportId}"
+  type: http
+  seq: 2
+
+http:
+  method: PUT
+  url: "{{baseUrl}}/reports/:reportId"
+  params:
+    - name: reportId
+      value: ""
+      type: path
+  body:
+    type: json
+    data: |
+      {
+        "title": ""
+      }
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "204"
+
+docs: |-
+  one inline body per content type, each validated by its own schema

@@ -1,5 +1,5 @@
 import { resolve, join, relative, dirname, basename } from 'node:path';
-import { existsSync, readFileSync, writeFileSync, mkdirSync, rmSync, readdirSync, rmdirSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { compilesToPipe, generateContract, rootNeedsScalar, schemaKeys } from './codegen-contract.js';
 import { generateOp } from './codegen-operation.js';
 import type {
@@ -15,6 +15,8 @@ import type {
     SecurityNode,
 } from '@contractkit/core';
 import {
+    commitOutputs,
+    deleteStaleOutputs,
     runIncrementalCodegen,
     parseIncrementalManifest,
     emptyIncrementalManifest,
@@ -238,7 +240,7 @@ export interface TypescriptPluginConfig {
 // ─── Caching constants ─────────────────────────────────────────────────────
 
 /** Bumped when the codegen output shape changes in a way that should bust every per-file fingerprint. */
-export const TYPESCRIPT_CODEGEN_VERSION = '21';
+export const TYPESCRIPT_CODEGEN_VERSION = '22';
 
 // The taint set is `DEFAULT_REVIVABLE_SCALARS` rather than decimal alone, which is what makes a
 // temporal field a real Luxon object in an SDK client rather than a string wearing a `DateTime`
@@ -356,8 +358,6 @@ async function runTypescriptCodegen(
         fileExists: existsSync,
     });
 
-    deleteStalePaths(result.deletedPaths);
-
     const unresolved = new Set<string>();
     for (const { relativePath, content, ifAbsent } of result.filesToWrite) {
         for (const [, key] of relativePath.matchAll(TEMPLATE_VAR_RE_G)) unresolved.add(`${key}::${relativePath}`);
@@ -376,7 +376,10 @@ async function runTypescriptCodegen(
         );
     }
 
-    writeManifest(manifestPath, result.manifest);
+    commitOutputs(ctx, {
+        beforeWrite: () => deleteStaleOutputs({ rootDir: ctx.rootDir, outDir: ctx.rootDir, paths: result.deletedPaths, warn: ctx.warn }),
+        afterWrite: () => writeManifest(manifestPath, result.manifest),
+    });
 }
 
 // ─── Cross-file dependency analysis ────────────────────────────────────────
@@ -1485,33 +1488,6 @@ function writeManifest(manifestPath: string, manifest: IncrementalManifest): voi
         writeFileSync(manifestPath, serializeIncrementalManifest(manifest), 'utf-8');
     } catch {
         // best-effort
-    }
-}
-
-function deleteStalePaths(absPaths: string[]): void {
-    if (absPaths.length === 0) return;
-    const removedDirs = new Set<string>();
-    for (const abs of absPaths) {
-        if (existsSync(abs)) {
-            rmSync(abs, { force: true });
-            removedDirs.add(dirname(abs));
-        }
-    }
-    // Walk up affected dirs and remove if empty. Bounded — stops at filesystem root or first non-empty dir.
-    for (const dir of removedDirs) {
-        let current = dir;
-        while (current.length > 1) {
-            try {
-                if (readdirSync(current).length === 0) {
-                    rmdirSync(current);
-                    current = dirname(current);
-                } else {
-                    break;
-                }
-            } catch {
-                break;
-            }
-        }
     }
 }
 

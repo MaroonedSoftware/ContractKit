@@ -342,6 +342,6 @@ describe('generateSdk request types', () => {
         const root = opRoot([opRoute('/filters/{id}', [opOperation('get', { sdk: 'getFilter', responses: [opResponse(204)] })], 'Filter')]);
         const out = generateSdk(root, options);
         expect(out).toContain('async getFilter(params: Filter)');
-        expect(out).toContain('${encodeURIComponent(String(params.id))}');
+        expect(out).toContain('${encodePathParam(String(params.id))}');
     });
 });

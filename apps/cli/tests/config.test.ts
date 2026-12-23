@@ -1,4 +1,7 @@
-import { mergeConfig } from '../src/config.js';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { loadConfig, mergeConfig } from '../src/config.js';
 import type { DslConfig } from '../src/config.js';
 
 describe('mergeConfig', () => {
@@ -20,6 +23,12 @@ describe('mergeConfig', () => {
     it('resolves rootDir defaulting to cwd', () => {
         const result = mergeConfig({}, baseCli);
         expect(result.rootDir).toBeTruthy();
+    });
+
+    it('resolves rootDir against the config file, not the current directory', () => {
+        expect(mergeConfig({}, baseCli, '/repo/api').rootDir).toBe('/repo/api');
+        expect(mergeConfig({ rootDir: '../shared' }, baseCli, '/repo/api').rootDir).toBe('/repo/shared');
+        expect(mergeConfig({ rootDir: '/abs' }, baseCli, '/repo/api').rootDir).toBe('/abs');
     });
 
     it('passes through force flag', () => {
@@ -79,5 +88,30 @@ describe('mergeConfig', () => {
     it('returns empty plugins when none configured', () => {
         const result = mergeConfig({}, baseCli);
         expect(result.plugins).toEqual([]);
+    });
+});
+
+describe('loadConfig', () => {
+    let dir: string;
+    let nested: string;
+    const writeConfig = (text: string) => writeFileSync(join(dir, 'contractkit.config.json'), text);
+
+    beforeEach(() => {
+        dir = mkdtempSync(join(tmpdir(), 'ck-config-'));
+        nested = join(dir, 'a/b');
+        mkdirSync(nested, { recursive: true });
+    });
+    afterEach(() => rmSync(dir, { recursive: true, force: true }));
+
+    it('finds the config in a parent directory', () => {
+        writeConfig('{"patterns":["*.ck"]}');
+        expect(loadConfig(undefined, nested)).toEqual({ config: { patterns: ['*.ck'] }, configDir: dir });
+    });
+
+    it('throws on a config it finds but cannot use, rather than carrying on without one', () => {
+        for (const text of ['{"patterns": ["*.ck"],}', 'null', '[]']) {
+            writeConfig(text);
+            expect(() => loadConfig(undefined, nested), text).toThrow(`Failed to load config from ${join(dir, 'contractkit.config.json')}`);
+        }
     });
 });

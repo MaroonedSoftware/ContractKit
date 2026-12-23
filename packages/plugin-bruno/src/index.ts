@@ -1,8 +1,8 @@
 import { resolve, basename, dirname } from 'node:path';
-import { existsSync, readFileSync, writeFileSync, mkdirSync, rmSync, readdirSync, rmdirSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { generateOpenCollectionIncremental, parseManifest, emptyManifest } from './codegen-bruno.js';
 import type { BrunoSecurityScheme } from './codegen-bruno.js';
-import { serializeIncrementalManifest } from '@contractkit/core';
+import { commitOutputs, deleteStaleOutputs, serializeIncrementalManifest } from '@contractkit/core';
 import type { ContractKitPlugin, PluginContext, PluginValue, OpRootNode, ContractRootNode, IncrementalManifest } from '@contractkit/core';
 
 /** Filename for the persisted Bruno manifest under the CLI cache directory. */
@@ -144,14 +144,15 @@ async function runBrunoCodegen(
         relPath => existsSync(resolve(outDir, relPath)),
     );
 
-    deleteStalePaths(outDir, result.deletedPaths);
-
     for (const { relativePath, content } of result.filesToWrite) {
         ctx.emitFile(resolve(outDir, relativePath), content);
     }
 
     // Persist the manifest under the CLI cache dir, separate from the bruno output.
-    writeManifest(manifestPath, result.manifest);
+    commitOutputs(ctx, {
+        beforeWrite: () => deleteStaleOutputs({ rootDir: ctx.rootDir, outDir, paths: result.deletedPaths, warn: ctx.warn }),
+        afterWrite: () => writeManifest(manifestPath, result.manifest),
+    });
 }
 
 /** Read the previous run's manifest from `manifestPath`. Returns an empty manifest when missing or unreadable. */
@@ -171,38 +172,6 @@ function writeManifest(manifestPath: string, manifest: IncrementalManifest): voi
         writeFileSync(manifestPath, serializeIncrementalManifest(manifest), 'utf-8');
     } catch {
         // best-effort
-    }
-}
-
-/**
- * Delete files that the previous run tracked but the current run doesn't produce, then
- * walk back up each affected directory and remove it if it's now empty (stopping at outDir).
- * Anything user-added survives because the manifest only ever lists plugin-generated paths.
- */
-function deleteStalePaths(outDir: string, relPaths: string[]): void {
-    if (relPaths.length === 0) return;
-    const removedDirs = new Set<string>();
-    for (const rel of relPaths) {
-        const abs = resolve(outDir, rel);
-        if (existsSync(abs)) {
-            rmSync(abs, { force: true });
-            removedDirs.add(dirname(abs));
-        }
-    }
-    for (const dir of removedDirs) {
-        let current = dir;
-        while (current.startsWith(outDir) && current !== outDir) {
-            try {
-                if (readdirSync(current).length === 0) {
-                    rmdirSync(current);
-                    current = dirname(current);
-                } else {
-                    break;
-                }
-            } catch {
-                break;
-            }
-        }
     }
 }
 

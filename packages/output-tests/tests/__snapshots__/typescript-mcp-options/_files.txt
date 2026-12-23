@@ -3,5 +3,6 @@ server/hyphenated.mcp.ts
 server/kitchen.mcp.ts
 server/mcp.router.ts
 server/mcp.tools.ts
+server/quoting.mcp.ts
 server/reserved.mcp.ts
 server/simple.mcp.ts

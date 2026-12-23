@@ -44,6 +44,37 @@ export interface PluginContext {
      * `ctx.warn?.(...)`.
      */
     warn?(message: string, file?: string, line?: number): void;
+    /**
+     * Register work that must only happen once the whole build has succeeded. Only available in
+     * generateTargets.
+     *
+     * A plugin runs before the CLI knows the outcome: a cross-file error, or another plugin
+     * failing, discards every emitted file. A plugin that deleted its stale outputs or saved its
+     * manifest straight away would have deleted files the failed build never replaced, and recorded
+     * as written content that never reached disk, which later runs then skip as unchanged.
+     *
+     * Optional for the reason {@link PluginContext.warn} is. Go through {@link commitOutputs},
+     * which runs the hooks immediately under a host that has no commit step.
+     */
+    onCommit?(hooks: CommitHooks): void;
+}
+
+/** Work a plugin defers until the build has succeeded. Neither hook runs on a failed build. */
+export interface CommitHooks {
+    /** Runs before any output is written: delete stale files here, so a deletion can never hit a file just written. */
+    beforeWrite?: () => void;
+    /** Runs after every output is written: save the manifest here, so it never describes content that is not on disk. */
+    afterWrite?: () => void;
+}
+
+/** Defer `hooks` to the host's commit step, or run them now when it has none. */
+export function commitOutputs(ctx: PluginContext, hooks: CommitHooks): void {
+    if (ctx.onCommit) {
+        ctx.onCommit(hooks);
+        return;
+    }
+    hooks.beforeWrite?.();
+    hooks.afterWrite?.();
 }
 
 export interface EmitFileOptions {

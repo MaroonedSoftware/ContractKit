@@ -274,7 +274,7 @@
         "@contractkit/explorer-ui": "workspace:*",
         "@contractkit/prettier-plugin": "workspace:*",
         "ignore": "^7.0.5",
-        "minimatch": "^10.2.5",
+        "minimatch": "^11.0.21",
         "vscode-languageclient": "^9.0.1",
         "vscode-languageserver": "^9.0.1",
         "vscode-languageserver-textdocument": "^1.0.12"
@@ -283,8 +283,8 @@
         "@repo/config-eslint": "workspace:*",
         "@repo/config-typescript": "workspace:*",
         "@types/vscode": "^1.105.1",
-        "@vscode/vsce": "^3.9.1",
+        "@vscode/vsce": "^4.1.1",
         "esbuild": "^0.28.0",
-        "ovsx": "^1.2.0"
+        "ovsx": "^1.5.0"
     }
 }

@@ -1,6 +1,6 @@
 {
   "$schema": "https://turborepo.com/schema.json",
-  "globalPassThroughEnv": ["TMPDIR"],
+  "globalPassThroughEnv": ["TMPDIR", "CI", "JAVA_HOME", "GRADLE_USER_HOME"],
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
@@ -19,10 +19,12 @@
       "persistent": true
     },
     "test": {
-      "dependsOn": ["^test", "build"]
+      "dependsOn": ["^test", "build"],
+      "env": ["CK_TEST_PYTHON"]
     },
     "test:ci": {
-      "dependsOn": ["^test:ci"]
+      "dependsOn": ["^test:ci"],
+      "env": ["CK_TEST_PYTHON"]
     },
     "start": {
       "dependsOn": ["build"],

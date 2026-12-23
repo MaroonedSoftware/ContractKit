@@ -1287,7 +1287,8 @@ operation /reports: {
 }
 `);
         const inputSchema = await toolInputSchema(tools!, schemas, 'SaveReportArgs');
-        const fromDate = { anyOf: [{ type: 'string' }, { type: 'null' }] };
+        // How zod 4.6 spells a nullable string. Earlier versions wrote the equivalent `anyOf`.
+        const fromDate = { type: ['string', 'null'] };
         expect(inputSchema).toMatchObject({
             type: 'object',
             properties: {

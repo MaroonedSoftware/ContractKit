@@ -8,6 +8,9 @@ import type { CkRootNode, ModelNode, OpRouteNode, ContractTypeNode, ParamSource 
  * 2. Models referenced by exactly one tag go into that tag's file
  * 3. Models referenced by 2+ tags go into 'shared'
  * 4. Orphan models (not referenced by any route) go into 'shared'
+ *
+ * Two tags can reduce to one filename ("User Accounts" and "user-accounts", or any two tags with no
+ * ASCII letters). Each keeps a file of its own, the later one numbered.
  */
 export function splitByTag(models: ModelNode[], routes: OpRouteNode[], routeTags: Map<OpRouteNode, string>): Map<string, CkRootNode> {
     // Step 1: Group routes by tag
@@ -86,7 +89,7 @@ export function splitByTag(models: ModelNode[], routes: OpRouteNode[], routeTags
 
         if (tagModels.length === 0 && tagRoutes.length === 0) continue;
 
-        const filename = sanitizeFilename(tag);
+        const filename = uniqueFilename(sanitizeFilename(tag), result);
         result.set(`${filename}.ck`, {
             kind: 'ckRoot',
             meta: tag !== 'shared' ? { area: tag } : {},
@@ -193,6 +196,13 @@ function collectModelRefs(model: ModelNode, refs: Set<string>): void {
 }
 
 // ─── Helpers ──────────────────────────────────────────────────────────────
+
+/** `base`, or `base-2`, `base-3`, … when `files` already has it: a repeated name would replace the earlier file. */
+function uniqueFilename(base: string, files: ReadonlyMap<string, CkRootNode>): string {
+    let name = base;
+    for (let i = 2; files.has(`${name}.ck`); i++) name = `${base}-${i}`;
+    return name;
+}
 
 function sanitizeFilename(tag: string): string {
     return (

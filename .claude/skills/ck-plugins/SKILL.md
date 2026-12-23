@@ -34,6 +34,12 @@ A plugin with its own per-unit incremental manifest (`runIncrementalCodegen` in 
 it on a `*_CODEGEN_VERSION` constant and on each unit's fingerprint. Bump the constant when the output
 shape changes, and hash anything a unit reads from another file into its fingerprint.
 
+`generateTargets` runs before the build's outcome is known, so it must not delete files or save its
+manifest itself: a failed build discards every emit, and would leave a manifest describing content that
+was never written. Pass both to `commitOutputs(ctx, { beforeWrite, afterWrite })`, which the CLI runs
+around its write loop only when the build succeeds. Delete with `deleteStaleOutputs`, which refuses a
+path outside the project root: the manifest is a file on disk that anything could have edited.
+
 ## `ctx.emitFile` and `ifAbsent`
 
 `ctx.emitFile(path, content, { ifAbsent: true })` (`EmitFileOptions` in `plugin.ts`) marks
@@ -57,8 +63,8 @@ null, object, array). Each entry's key maps to a plugin by `name`.
    relative to the `.ck` file) or `http(s)://` (fetched via GET) with the payload. The
    transformed tree is stored at `op.pluginExtensions`. Missing files, network errors, and
    non-2xx responses warn and leave the URL string in place. So do a `file://` path escaping
-   `rootDir`, and an HTTP target that is loopback, private or link-local (checked after DNS
-   resolution), that redirects, that exceeds 5 MB, or that takes over 10 seconds. Each unique HTTP URL is
+   `rootDir`, and an HTTP target that is loopback, private or link-local (checked
+   as the socket connects, so a second DNS answer cannot change it), that redirects, that exceeds 5 MB, or that takes over 10 seconds. Each unique HTTP URL is
    fetched at most once per run; with caching enabled, successful responses persist via
    `CacheService.httpCache()` and are reused across runs. `--force` (or `cache: false`)
    skips both caches.

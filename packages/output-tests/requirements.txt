@@ -1,0 +1,5 @@
+# What `tests/python.test.ts` needs to type-check and run the generated Python SDK. CI installs these.
+# Pinned so a new mypy or pydantic release cannot fail an unrelated change.
+httpx==0.29.0
+mypy==2.5.0
+pydantic==2.14.4
